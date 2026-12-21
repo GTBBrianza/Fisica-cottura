@@ -67,3 +67,10 @@ test('tutte le geometrie girano e il solutore è stabile', () => {
     }
   }
 });
+
+test('P/L più basso → più oven spring e alveoli più grandi (fino a P/L ≈ 0,3)', () => {
+  const ten = M.simulate({ R0: 0.05, tEnd: 20 * 60, PL: 1.2 }).summary;
+  const ext = M.simulate({ R0: 0.05, tEnd: 20 * 60, PL: 0.4 }).summary;
+  assert.ok(ext.volRatio > ten.volRatio);
+  assert.ok(ext.alveoloMm > ten.alveoloMm);
+});

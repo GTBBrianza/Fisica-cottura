@@ -7,19 +7,26 @@
   const KEY = 'pane-sim-v1';
 
   const PRESETS = {
-    pagnotta: { nome: 'Pagnotta', shape: 'sfera', R0: 60, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 68, density: 400, eta: 50, T0: 26 },
-    baguette: { nome: 'Baguette', shape: 'cilindro', R0: 28, Toven: 250, oven: 'refrattario', steamMin: 8, tEnd: 22, hydration: 68, density: 350, eta: 60, T0: 25 },
-    panino: { nome: 'Panino', shape: 'sfera', R0: 40, Toven: 220, oven: 'ventilato', steamMin: 3, tEnd: 18, hydration: 60, density: 380, eta: 50, T0: 26 },
-    focaccia: { nome: 'Focaccia', shape: 'lastra', R0: 12, Toven: 230, oven: 'statico', steamMin: 0, tEnd: 22, hydration: 75, density: 450, eta: 40, T0: 26 },
+    pagnotta: { nome: 'Pagnotta', shape: 'sfera', R0: 60, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 68, density: 400, PL: 0.55, T0: 26 },
+    baguette: { nome: 'Baguette', shape: 'cilindro', R0: 28, Toven: 250, oven: 'refrattario', steamMin: 8, tEnd: 22, hydration: 68, density: 350, PL: 0.45, T0: 25 },
+    panino: { nome: 'Panino', shape: 'sfera', R0: 40, Toven: 220, oven: 'ventilato', steamMin: 3, tEnd: 18, hydration: 60, density: 380, PL: 0.7, T0: 26 },
+    focaccia: { nome: 'Focaccia', shape: 'lastra', R0: 12, Toven: 230, oven: 'statico', steamMin: 0, tEnd: 22, hydration: 75, density: 450, PL: 0.5, T0: 26 },
   };
   const ADV = { vapF: 1, crustPerm: 0.03, steamFrac: 0.8 };
   const RANGES = { sfera: [25, 90, 'Raggio della pagnotta'], cilindro: [15, 50, 'Raggio del filone'], lastra: [6, 30, 'Metà dello spessore'] };
-  const SLIDERS = ['R0', 'Toven', 'steamMin', 'tEnd', 'hydration', 'density', 'eta', 'T0', 'vapF', 'crustPerm', 'steamFrac'];
+  const SLIDERS = ['R0', 'Toven', 'steamMin', 'tEnd', 'hydration', 'density', 'PL', 'T0', 'vapF', 'crustPerm', 'steamFrac'];
   const FMT = {
     R0: v => `${v} mm`, Toven: v => `${v} °C`, steamMin: v => (+v ? `${v} min` : 'no'), tEnd: v => `${v} min`,
-    hydration: v => `${v} %`, density: v => `${v} kg/m³`, eta: v => `${v} %`, T0: v => `${v} °C`,
+    hydration: v => `${v} %`, density: v => `${v} kg/m³`, PL: v => `${nf(v, 2)} · ${plWord(+v)}`, T0: v => `${v} °C`,
     vapF: v => nf(v, 1), crustPerm: v => nf(v, 2), steamFrac: v => `${Math.round(v * 100)} %`,
   };
+
+  function plWord(x) {
+    if (x < 0.35) return 'molto estensibile';
+    if (x < 0.7) return 'equilibrata';
+    if (x < 1.2) return 'tenace';
+    return 'molto tenace';
+  }
 
   let sim = null, idx = 0, playing = false, tPlay = 0, lastFrame = 0, presetName = 'Pagnotta', lastCharts = 0;
 
@@ -41,7 +48,7 @@
     const v = k => parseFloat($(k).value);
     return {
       shape: shape(), R0: v('R0') / 1000, Toven: v('Toven'), oven: $('oven').value, steamMin: v('steamMin'),
-      tEnd: v('tEnd') * 60, hydration: v('hydration') / 100, density: v('density'), eta: v('eta') / 100, T0: v('T0'),
+      tEnd: v('tEnd') * 60, hydration: v('hydration') / 100, density: v('density'), PL: v('PL'), T0: v('T0'),
       vapF: v('vapF'), crustPerm: v('crustPerm'), steamFrac: v('steamFrac'),
     };
   }
@@ -81,7 +88,7 @@
     const core = S.coreDoneTime !== null
       ? `il cuore arriva a 96 °C dopo ${nf(S.coreDoneTime / 60)} minuti`
       : `il cuore non arriva a 96 °C (si ferma a ${nf(S.Tcore)} °C): serve più tempo`;
-    $('finding').textContent = `${what}: ${core}. A fine cottura la crosta è ${crustWord(S.Lsurf)} (L* ${nf(S.Lsurf)}) e spessa ${nf(S.crustMm, 1)} mm, il pane ha perso il ${nf(S.weightLoss, 1)} % del peso ed è cresciuto del ${nf((S.volRatio - 1) * 100)} %.`;
+    $('finding').textContent = `${what}: ${core}. A fine cottura la crosta è ${crustWord(S.Lsurf)} (L* ${nf(S.Lsurf)}) e spessa ${nf(S.crustMm, 1)} mm, il pane ha perso il ${nf(S.weightLoss, 1)} % del peso ed è cresciuto del ${nf((S.volRatio - 1) * 100)} %, con alveoli di ${nf(S.alveoloMm, 1)} mm in media.`;
   }
 
   // ---- indicatori -------------------------------------------------------------
@@ -95,6 +102,8 @@
       [`+${nf((s.volRatio - 1) * 100)} %`, s.locked ? `volume · crosta rigida a ${mmss(S.lockTime)}` : 'volume · ancora in crescita'],
       [`${nf(s.crustMm, 1)} mm`, 'crosta (umidità < 13 %)'],
       [`<i style="background:rgb(${rgb})"></i>${nf(s.Lsurf)}`, `L* crosta · ${crustWord(s.Lsurf)}`],
+      [`${nf(s.alveoloMm, 1)} mm`, 'alveolo medio della mollica'],
+      [`${nf(s.porosity * 100)} %`, 'porosità della mollica'],
       [`${nf(s.gelCore * 100)} %`, 'amido gelatinizzato al cuore'],
       [`${nf(s.yeastAlive * 100)} %`, 'lieviti ancora vivi'],
     ];

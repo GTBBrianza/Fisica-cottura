@@ -84,6 +84,24 @@
     return Math.max(0, num / den);
   }
 
+  // Rapporto P/L (alveografo) -> frazione della spinta dei gas che diventa espansione.
+  // Relazione empirica: impasti estensibili (P/L basso) si dilatano di più; sotto P/L ≈ 0,35
+  // la maglia è debole e trattiene peggio il gas, quindi il guadagno si riduce.
+  function etaFromPL(PL) {
+    const ext = 0.15 + 0.6 / (1 + Math.pow(PL / 0.6, 1.5));
+    const ret = 1 - 0.35 * Math.exp(-((PL / 0.25) ** 2));
+    return ext * ret;
+  }
+  // Diametro medio degli alveoli dopo la lievitazione (m): il numero di bolle è fissato
+  // dall'impastamento, quindi il diametro cresce con la radice cubica del rapporto gas/matrice;
+  // l'idratazione abbassa la viscosità e favorisce la coalescenza (fattore empirico).
+  function bubble0(p, X0) {
+    const rhoMat = (1 + X0) / (1 / RHO_S + X0 / RHO_W);
+    const phi0 = Math.max(0.05, 1 - p.density / rhoMat);
+    const e0 = phi0 / (1 - phi0);
+    return 0.0014 * Math.cbrt(e0 / 2) * Math.exp(2.5 * (p.hydration - 0.65));
+  }
+
   // Conducibilità di un mezzo poroso a matrice continua (Maxwell-Eucken)
   function kPorous(km, phi) {
     const d = km - K_G;
@@ -131,7 +149,8 @@
     hydration: 0.65,       // acqua / farina
     density: 400,          // kg/m3 impasto lievitato
     T0: 28,                // °C impasto all'infornata
-    eta: 0.5,              // estensibilità della maglia glutinica [0..1]
+    PL: 0.55,              // rapporto P/L dell'alveografo di Chopin (tenacità / estensibilità)
+    eta: null,             // se indicato, sostituisce la conversione da P/L
     tEnd: 40 * 60,         // s
     N: 60,                 // celle
     snapEvery: 5,          // s tra un'istantanea e l'altra
@@ -172,7 +191,7 @@
       f[i] = p.R0 * (xi * (1 + stretch) - stretch * xi * xi);
     }
     const V = new Float64Array(N), V0 = new Float64Array(N), mD = new Float64Array(N),
-      Vgas0 = new Float64Array(N), T = new Float64Array(N), X = new Float64Array(N),
+      Vgas0 = new Float64Array(N), Vmat0 = new Float64Array(N), T = new Float64Array(N), X = new Float64Array(N),
       gel = new Float64Array(N), yv = new Float64Array(N), nG = new Float64Array(N),
       L = new Float64Array(N), isSet = new Uint8Array(N);
     const rhoDry0 = p.density / (1 + X0);
@@ -182,10 +201,15 @@
       mD[i] = rhoDry0 * V0[i];
       const Vmat = mD[i] * (1 / RHO_S + X0 / RHO_W);
       Vgas0[i] = Math.max(0, V0[i] - Vmat);
+      Vmat0[i] = Vmat;
       T[i] = T0; X[i] = X0; gel[i] = 0; yv[i] = 1; nG[i] = 1; L[i] = L0;
       water0 += mD[i] * X0; dry += mD[i]; V0tot += V0[i];
     }
     const mass0 = dry + water0;
+    const eta = p.eta != null ? p.eta : etaFromPL(p.PL);
+    const d0 = bubble0(p, X0);
+    // rapporto di espansione del gas di una cella rispetto all'impasto infornato
+    const gasRatio = i => Math.max(0.2, (V[i] - Vmat0[i]) / Vgas0[i]);
 
     // lavoro
     const k = new Float64Array(N), cv = new Float64Array(N), Dv = new Float64Array(N),
@@ -228,8 +252,16 @@
     }
 
     function snapshot() {
-      let water = 0, vtot = 0, ysum = 0;
-      for (let i = 0; i < N; i++) { water += mD[i] * X[i]; vtot += V[i]; ysum += yv[i] * mD[i]; }
+      let water = 0, vtot = 0, ysum = 0, dSum = 0, wSum = 0, gasC = 0, volC = 0;
+      const gas = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        water += mD[i] * X[i]; vtot += V[i]; ysum += yv[i] * mD[i];
+        gas[i] = gasRatio(i);
+        if (X[i] > 0.25) {             // solo mollica
+          dSum += V[i] * d0 * Math.cbrt(gas[i]); wSum += V[i];
+          gasC += V[i] - mD[i] * (1 / RHO_S + X[i] / RHO_W); volC += V[i];
+        }
+      }
       iMid = midIndex();
       const ov = ovenAt(t);
       snaps.push({
@@ -242,6 +274,9 @@
         gel: Float32Array.from(gel),
         L: Float32Array.from(L),
         yeast: Float32Array.from(yv),
+        gas,
+        alveoloMm: wSum ? 1000 * dSum / wSum : 0,
+        porosity: volC ? gasC / volC : 0,
         Tcore: T[0] - K0,
         Tmid: T[iMid] - K0,
         Tsurf: T[N - 1] - K0,
@@ -434,7 +469,7 @@
           const pvr = Math.min(aw(X[i]) * psat(Tk) / P0, 0.9);
           const G = (nG[i] + des) * (Tk / T0) / (1 - 0.5 * pvr);
           const Vmat = mD[i] * (1 / RHO_S + X[i] / RHO_W);
-          const Vt = Vmat + Vgas0[i] * (1 + p.eta * (G - 1));
+          const Vt = Vmat + Vgas0[i] * (1 + eta * (G - 1));
           if (Vt > V[i]) { V[i] = Vt; changed = true; }
         }
         if (changed) {
@@ -457,6 +492,8 @@
       params: p,
       shape: p.shape,
       N,
+      eta,
+      bubble0: d0,
       snaps,
       summary: {
         coreDoneTime,
@@ -466,6 +503,8 @@
         crustMm: last.crustMm,
         Lsurf: last.Lsurf,
         Tcore: last.Tcore,
+        alveoloMm: last.alveoloMm,
+        porosity: last.porosity,
         mass0,
         water0,
         waterEnd: (() => { let w = 0; for (let i = 0; i < N; i++) w += mD[i] * X[i]; return w; })(),
@@ -488,5 +527,5 @@
     return [c(r), c(g), c(bb)];
   }
 
-  return { simulate, DEFAULTS, OVENS, aw, xEq, psat, crustLab, lab2rgb, L0, LINF };
+  return { simulate, DEFAULTS, OVENS, etaFromPL, bubble0, aw, xEq, psat, crustLab, lab2rgb, L0, LINF };
 });

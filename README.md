@@ -40,7 +40,8 @@ Il pane è un mezzo poroso igroscopico in 1D con simmetria piana (focaccia), cil
   - morte dei lieviti con valore D/z;
   - produzione di CO₂ con il modello a temperature cardinali (Rosso et al. 1993);
   - imbrunimento L* di primo ordine con legge di Arrhenius, frenato ad `aw` alta (Zanoni et al. 1995; Purlis & Salvadori 2009).
-- **Espansione**: legge dei gas su CO₂ e vapore. Ogni strato si ferma quando l'amido gelatinizza; tutto il pane si ferma quando una crosta rigida di 3 mm lo blocca.
+- **Espansione**: legge dei gas su CO₂ e vapore. Ogni strato si ferma quando l'amido gelatinizza; tutto il pane si ferma quando una crosta rigida di 3 mm lo blocca. La frazione della spinta dei gas che diventa volume si ricava dal rapporto **P/L** dell'alveografo con una relazione empirica (`etaFromPL`). Cresce quando P/L scende, fino a circa 0,3; sotto, la maglia è debole e trattiene meno gas.
+- **Alveoli**: il diametro medio parte dal valore dopo la lievitazione (`bubble0`) e cresce con la radice cubica dell'espansione del gas calcolata in ogni strato. Il valore di partenza dipende dal gas portato dalla lievitazione (densità) e, con un fattore empirico, dall'idratazione.
 
 Con i valori predefiniti, una pagnotta di 6 cm di raggio a 230 °C arriva a 96 °C al cuore in circa 30 minuti. Perde circa il 9–10 % del peso e cresce del 25–30 %. La soluzione è convergente rispetto al passo temporale e al numero di celle.
 

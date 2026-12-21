@@ -59,7 +59,7 @@
   // Tabella colore/porosità in funzione della distanza dal centro (r / R)
   function buildLUT(sim, s, n) {
     const N = sim.N, f = s.faces, R = f[N];
-    const rgb = new Uint8ClampedArray(n * 3), pore = new Float32Array(n), dry = new Float32Array(n);
+    const rgb = new Uint8ClampedArray(n * 3), pore = new Float32Array(n), dry = new Float32Array(n), gas = new Float32Array(n);
     let i = 0;
     for (let k = 0; k < n; k++) {
       const r = R * k / (n - 1);
@@ -77,8 +77,9 @@
       const depth = R - r;
       pore[k] = sstep(0.0006, 0.004, depth) * mix(0.12, 1, sstep(0.12, 0.35, X)) * (0.7 + 0.3 * gel);
       dry[k] = dr;
+      gas[k] = Math.cbrt(mix(s.gas[i], s.gas[j], t));
     }
-    return { rgb, pore, dry, n, R };
+    return { rgb, pore, dry, gas, n, R };
   }
 
   // ---- geometria delle forme (metri, y verso l'alto) ------------------------
@@ -184,7 +185,7 @@
     const px = 1 / ppm;
     const grow = R / R0;              // espansione: coordinate materiali
     const hyd = sim.params.hydration;
-    const cell = 0.0034 * (0.7 + 2.6 * Math.max(0, hyd - 0.55)) * (420 / sim.params.density) ** 0.4;
+    const cell = sim.bubble0 * 2.1;   // spaziatura delle bolle (coordinate materiali)
     const g = shapeOf(sim);
     const cx = w / 2;
     let cy, Dmax = 1, Wh = 0;
@@ -218,7 +219,8 @@
           const wx = mx + 0.6 * (vnoise(mx * 0.7, my * 0.7, 3) - 0.5), wy = my + 0.6 * (vnoise(mx * 0.7, my * 0.7, 9) - 0.5);
           const P = worley(wx, wy, 11);
           const big = vnoise(mx * 0.35, my * 0.35, 21);
-          const rad = (0.12 + 0.3 * P.r * P.r + 0.22 * big * big + 0.25 * Math.max(0, hyd - 0.6)) * pf;
+          const local = clamp(lut.gas[k] / grow, 0.6, 1.8);   // espansione locale del gas rispetto a quella media
+          const rad = (0.14 + 0.3 * P.r * P.r + 0.22 * (1 + 2 * Math.max(0, hyd - 0.6)) * big * big) * pf * local;
           if (P.d < rad) {
             const t = P.dy / rad;                 // luce dall'alto: parete inferiore più chiara
             shade = 0.5 + 0.22 * clamp(-t, -1, 1) + 0.12 * (P.d / rad);

@@ -54,9 +54,10 @@ button:hover{border-color:var(--accent)}
 .panel details{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
 summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
 .small{font-size:13px;color:var(--ink2)}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:18px 0}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:18px 0}
 .kpi{background:var(--panel);padding:12px 14px}
-@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi b{display:block;font:600 clamp(24px,2.6vw,32px)/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
 .kpi span{font-size:13px;color:var(--ink2)}
 .kpi i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-1px;margin-right:6px;border:1px solid var(--line)}
@@ -134,7 +135,8 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
         <summary>Impasto</summary>
         <div class="ctl"><label for="hydration">Idratazione (acqua/farina)</label><output id="hydrationo"></output><input id="hydration" type="range" min="50" max="90" step="1" value="65"></div>
         <div class="ctl"><label for="density">Densità dell'impasto lievitato</label><output id="densityo"></output><input id="density" type="range" min="250" max="700" step="10" value="400"></div>
-        <div class="ctl"><label for="eta">Estensibilità della maglia glutinica</label><output id="etao"></output><input id="eta" type="range" min="10" max="90" step="5" value="50"></div>
+        <div class="ctl"><label for="PL">Rapporto P/L della farina (alveografo)</label><output id="PLo"></output><input id="PL" type="range" min="0.2" max="2" step="0.05" value="0.55"></div>
+        <p class="small" style="margin:0 0 6px">P/L basso: impasto estensibile, cresce di più in forno. P/L alto: impasto tenace, frena l'espansione.</p>
         <div class="ctl"><label for="T0">Temperatura dell'impasto</label><output id="T0o"></output><input id="T0" type="range" min="15" max="35" step="1" value="28"></div>
       </details>
       <details>
@@ -210,7 +212,9 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       <h3>Trasformazioni dell'impasto</h3>
       <p>L'amido gelatinizza con una cinetica del primo ordine; i lieviti producono CO<sub>2</sub> secondo un modello a temperature cardinali (ottimo a 38 °C) e muoiono sopra i 50 °C (D<sub>55</sub> = 3 min, z = 6 °C).</p>
       <div class="eq">dα/dt = k<sub>0</sub> e<sup>−E<sub>a</sub>/RT</sup> (1 − α),  k<sub>0</sub> = 2,8·10<sup>18</sup> s<sup>−1</sup>,  E<sub>a</sub> = 138 kJ/mol</div>
-      <p>L'espansione (oven spring) segue la legge dei gas per CO<sub>2</sub> e vapore. Ogni strato smette di crescere quando l'amido è gelatinizzato, e tutto il pane si ferma quando una crosta rigida di 3 mm lo blocca.</p>
+      <p>L'espansione (oven spring) segue la legge dei gas per CO<sub>2</sub> e vapore. Ogni strato smette di crescere quando l'amido è gelatinizzato, e tutto il pane si ferma quando una crosta rigida di 3 mm lo blocca. Solo una frazione η della spinta dei gas diventa volume; η si ricava dal rapporto P/L dell'alveografo con una relazione empirica: cresce quando P/L scende, fino a circa 0,3, sotto cui la maglia è troppo debole per trattenere il gas.</p>
+      <div class="eq">V = V<sub>matrice</sub> + V<sub>gas,0</sub> [1 + η(P/L) (G − 1)],  G = (n/n<sub>0</sub>)(T/T<sub>0</sub>) / (1 − p<sub>v</sub>/2P)</div>
+      <p>Gli alveoli disegnati crescono con la radice cubica dell'espansione del gas calcolata in ogni strato. La dimensione di partenza dipende dal gas portato dalla lievitazione (densità dell'impasto) e dall'idratazione, che favorisce la fusione delle bolle. Quest'ultimo effetto è un fattore empirico.</p>
     </div>
     <div>
       <h3>Colore</h3>
