@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulatore di cottura del pane</title>
+<meta name="claude:search" content="Simulatore fisico della cottura del pane al forno: scegli forma, dimensione, temperatura, tipo di forno, vapore e idratazione e guarda il pane cuocere. Un forno disegnato interamente da codice mostra l'esterno e la sezione del pane, con alveoli e crosta che si colorano secondo il modello. Grafici di temperatura, umidità, calo peso, volume e colore spiegano trasferimento di calore e di massa, gelatinizzazione e reazione di Maillard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbf9f6,#17110d);--ink:light-dark(#2a1d15,#f2e8dc);--ink2:light-dark(#6e5a4c,#b9a796);
+  --line:light-dark(#e6ddd2,#3a2c22);--panel:light-dark(#ffffff,#21180f);--accent:light-dark(#c9441a,#ff7a3d);
+  --wheat:light-dark(#f2dfb6,#3b2a1b);--oven:#140b08;
+  --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);
+  --grid:light-dark(#efe8df,#2c2119)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.08;margin:0;font-weight:600}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(24px,3vw,34px);margin-bottom:10px}h3{font-size:19px;margin-bottom:6px}
+a{color:var(--accent)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,28px)}
+header{padding:22px 0 14px}
+header p{margin:8px 0 0;color:var(--ink2);max-width:70ch}
+#finding{color:var(--ink);font-weight:500}
+.hero{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--oven);border-radius:16px;overflow:hidden}
+#scene{display:block;width:100%;height:clamp(300px,40vw,520px)}
+.timeline{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#24150f;color:#f3e6d6;flex-wrap:wrap}
+.timeline input[type=range]{flex:1 1 200px;accent-color:#ff7a3d}
+.timeline select,.timeline button{background:#3a241a;color:#f3e6d6;border:1px solid #5a3a2a}
+#tread{font-variant-numeric:tabular-nums;min-width:6.5em}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.presets button{flex:1 1 auto}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600;font-size:14px;text-align:center;padding:4px}
+.seg input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+label{outline:3px solid var(--accent);outline-offset:2px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;margin:6px 0}
+.ctl label{font-size:14px;font-weight:600}
+.ctl output{font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink2)}
+.ctl input[type=range]{grid-column:1/-1;width:100%;height:30px;accent-color:var(--accent)}
+.ctl select{grid-column:1/-1;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px}
+.panel details{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.small{font-size:13px;color:var(--ink2)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:18px 0}
+.kpi{background:var(--panel);padding:12px 14px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi b{display:block;font:600 clamp(24px,2.6vw,32px)/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--ink2)}
+.kpi i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-1px;margin-right:6px;border:1px solid var(--line)}
+.band{background:var(--wheat);padding:28px 0;margin-top:8px}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.charts .wide{grid-column:1/-1}
+@media(max-width:760px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--panel);border-radius:16px;padding:14px 14px 8px;position:relative}
+.chart h3{font-size:17px}
+.chart p{margin:0 0 6px;font-size:13px;color:var(--ink2)}
+.chart svg{display:block;width:100%;height:230px;overflow:visible}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:760px){.mini{grid-template-columns:minmax(0,1fr)}}
+.mini svg{height:150px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin-bottom:4px}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .1s;z-index:2}
+.tip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.axis text{font-size:12px;fill:var(--ink2)}
+.how{padding-top:30px;padding-bottom:30px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.eq{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:17px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.how p,.how li{max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.refs li{margin:6px 0}
+footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Simulatore di cottura del pane</h1>
+    <p id="finding">Calcolo in corso…</p>
+  </header>
+
+  <section class="hero" aria-label="Forno e controlli">
+    <div class="stage">
+      <canvas id="scene" role="img" aria-label="Il pane nel forno: vista esterna e sezione"></canvas>
+      <div class="timeline">
+        <button id="play" type="button" aria-label="Avvia la cottura">▶ Cuoci</button>
+        <input id="time" type="range" min="0" max="100" value="100" step="1" aria-label="Istante della cottura">
+        <span id="tread">0:00</span>
+        <select id="speed" aria-label="Velocità">
+          <option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option><option value="240">240×</option>
+        </select>
+      </div>
+    </div>
+
+    <form class="panel" id="controls" autocomplete="off">
+      <div class="presets" role="group" aria-label="Ricette">
+        <button type="button" data-preset="pagnotta">Pagnotta</button>
+        <button type="button" data-preset="baguette">Baguette</button>
+        <button type="button" data-preset="panino">Panino</button>
+        <button type="button" data-preset="focaccia">Focaccia</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Forma">
+        <input type="radio" name="shape" id="sh-sfera" value="sfera" checked><label for="sh-sfera">Tonda</label>
+        <input type="radio" name="shape" id="sh-cilindro" value="cilindro"><label for="sh-cilindro">Filone</label>
+        <input type="radio" name="shape" id="sh-lastra" value="lastra"><label for="sh-lastra">Bassa</label>
+      </div>
+      <div class="ctl"><label for="R0" id="R0lab">Raggio</label><output id="R0o"></output><input id="R0" type="range" min="10" max="90" step="1" value="60"></div>
+      <div class="ctl"><label for="Toven">Temperatura del forno</label><output id="Toveno"></output><input id="Toven" type="range" min="160" max="280" step="5" value="230"></div>
+      <div class="ctl"><label for="oven">Tipo di forno</label><select id="oven">
+        <option value="statico">Statico elettrico</option><option value="ventilato">Ventilato</option><option value="refrattario">Refrattario / a legna</option></select></div>
+      <div class="ctl"><label for="steamMin">Vapore all'inizio</label><output id="steamMino"></output><input id="steamMin" type="range" min="0" max="15" step="1" value="0"></div>
+      <div class="ctl"><label for="tEnd">Tempo di cottura</label><output id="tEndo"></output><input id="tEnd" type="range" min="5" max="70" step="1" value="40"></div>
+      <details>
+        <summary>Impasto</summary>
+        <div class="ctl"><label for="hydration">Idratazione (acqua/farina)</label><output id="hydrationo"></output><input id="hydration" type="range" min="50" max="90" step="1" value="65"></div>
+        <div class="ctl"><label for="density">Densità dell'impasto lievitato</label><output id="densityo"></output><input id="density" type="range" min="250" max="700" step="10" value="400"></div>
+        <div class="ctl"><label for="eta">Estensibilità della maglia glutinica</label><output id="etao"></output><input id="eta" type="range" min="10" max="90" step="5" value="50"></div>
+        <div class="ctl"><label for="T0">Temperatura dell'impasto</label><output id="T0o"></output><input id="T0" type="range" min="15" max="35" step="1" value="28"></div>
+      </details>
+      <details>
+        <summary>Parametri fisici avanzati</summary>
+        <div class="ctl"><label for="vapF">Permeabilità al vapore della mollica</label><output id="vapFo"></output><input id="vapF" type="range" min="0.3" max="2" step="0.1" value="1"></div>
+        <div class="ctl"><label for="crustPerm">Permeabilità relativa della crosta</label><output id="crustPermo"></output><input id="crustPerm" type="range" min="0.01" max="0.2" step="0.01" value="0.03"></div>
+        <div class="ctl"><label for="steamFrac">Vapore in camera durante il vapore</label><output id="steamFraco"></output><input id="steamFrac" type="range" min="0.2" max="0.95" step="0.05" value="0.8"></div>
+        <p class="small">Valori tipici di letteratura, calibrati perché una pagnotta da 6 cm a 230 °C cuocia al cuore in circa 30 minuti.</p>
+      </details>
+      <p class="small" style="margin:10px 0 0"><button type="button" id="reset">Ripristina</button></p>
+    </form>
+  </section>
+
+  <div class="kpis" id="kpis" aria-live="polite"></div>
+</div>
+
+<section class="band" aria-label="Grafici">
+  <div class="wrap">
+    <h2 id="chartsTitle">Dentro il pane, minuto per minuto</h2>
+    <div class="charts">
+      <div class="chart wide">
+        <h3>Temperature</h3>
+        <p>Il cuore resta sotto 100 °C finché c'è acqua da evaporare; la crosta secca invece si avvicina al forno. Clicca per spostarti nel tempo.</p>
+        <div class="legend" id="lgT"></div>
+        <svg id="cT"></svg>
+      </div>
+      <div class="chart">
+        <h3>Profilo di temperatura adesso</h3>
+        <p>Dal centro alla superficie; in arancio chiaro la crosta (umidità sotto il 13 %).</p>
+        <svg id="cTr"></svg>
+      </div>
+      <div class="chart">
+        <h3>Profilo di umidità adesso</h3>
+        <p>Acqua in % sul peso umido: la mollica resta umida, il fronte di evaporazione avanza.</p>
+        <svg id="cXr"></svg>
+      </div>
+      <div class="chart wide">
+        <div class="mini">
+          <div><h3>Calo peso</h3><p>% della massa iniziale</p><svg id="cWL"></svg></div>
+          <div><h3>Volume</h3><p>rispetto all'impasto infornato</p><svg id="cV"></svg></div>
+          <div><h3>Colore della crosta</h3><p>Luminosità L* (più basso = più scuro)</p><svg id="cL"></svg></div>
+        </div>
+      </div>
+    </div>
+    <details class="panel" style="margin-top:16px">
+      <summary>Dati in tabella</summary>
+      <p><button type="button" id="copyCsv">Copia CSV</button> <span class="small" id="copyMsg"></span></p>
+      <div class="scroll"><table class="stack" id="table"></table></div>
+    </details>
+  </div>
+</section>
+
+<section class="how wrap" aria-labelledby="howTitle">
+  <h2 id="howTitle">Il modello fisico</h2>
+  <p>Il pane è trattato come un mezzo poroso igroscopico, con simmetria piana (focaccia), cilindrica (filone) o sferica (pagnotta). Il calcolo è monodimensionale, dal centro alla superficie, su 60 volumi finiti che si dilatano con il pane. Temperatura e umidità sono risolte insieme con uno schema implicito, a passi di 1 s. Tutto ciò che vedi sopra, forno compreso, è disegnato dal codice a partire da questi numeri.</p>
+  <div class="cols">
+    <div>
+      <h3>Calore e vapore</h3>
+      <p>Il calore entra per conduzione. Nella mollica umida l'acqua evapora dove è più calda, il vapore diffonde nei pori e condensa più all'interno, cedendo calore latente: è il meccanismo di evaporazione-condensazione che scalda il cuore molto più in fretta della sola conduzione.</p>
+      <div class="eq">ρc<sub>p</sub> ∂T/∂t = ∇·(k ∇T) + λ ∇·(D<sub>v</sub> ∇ρ<sub>v</sub>)</div>
+      <div class="eq">ρ<sub>s</sub> ∂X/∂t = ∇·(D<sub>v</sub> ∇ρ<sub>v</sub>) + ∇·(ρ<sub>s</sub> D<sub>w</sub> ∇X)</div>
+      <div class="eq">ρ<sub>v</sub> = M<sub>w</sub> · min(a<sub>w</sub>(X) p<sub>sat</sub>(T), P) / (R T)</div>
+      <p>La conducibilità k segue il modello di Maxwell-Eucken per una matrice umida con gas disperso. a<sub>w</sub>(X) è un'isoterma GAB tipica della mollica.</p>
+    </div>
+    <div>
+      <h3>Fronte di evaporazione e crosta</h3>
+      <p>Finché c'è acqua, la temperatura non supera quella di ebollizione locale: l'eccesso di calore vaporizza l'acqua, che esce dal pane. Lo strato esterno si asciuga, supera i 100 °C e diventa crosta, compatta e poco permeabile al vapore.</p>
+      <div class="eq">T ≤ T<sub>eb</sub>(a<sub>w</sub>) : p<sub>sat</sub>(T<sub>eb</sub>) · a<sub>w</sub> = P</div>
+      <p>In superficie agiscono convezione, irraggiamento dalle pareti ed evaporazione. Con il vapore in camera il flusso si inverte e l'acqua condensa sull'impasto freddo.</p>
+      <div class="eq">q = h (T<sub>∞</sub> − T<sub>s</sub>) + εσ (T<sub>w</sub><sup>4</sup> − T<sub>s</sub><sup>4</sup>) − λ k<sub>m</sub> (ρ<sub>v,s</sub> − ρ<sub>v,∞</sub>)</div>
+    </div>
+    <div>
+      <h3>Trasformazioni dell'impasto</h3>
+      <p>L'amido gelatinizza con una cinetica del primo ordine; i lieviti producono CO<sub>2</sub> secondo un modello a temperature cardinali (ottimo a 38 °C) e muoiono sopra i 50 °C (D<sub>55</sub> = 3 min, z = 6 °C).</p>
+      <div class="eq">dα/dt = k<sub>0</sub> e<sup>−E<sub>a</sub>/RT</sup> (1 − α),  k<sub>0</sub> = 2,8·10<sup>18</sup> s<sup>−1</sup>,  E<sub>a</sub> = 138 kJ/mol</div>
+      <p>L'espansione (oven spring) segue la legge dei gas per CO<sub>2</sub> e vapore. Ogni strato smette di crescere quando l'amido è gelatinizzato, e tutto il pane si ferma quando una crosta rigida di 3 mm lo blocca.</p>
+    </div>
+    <div>
+      <h3>Colore</h3>
+      <p>La luminosità della crosta segue una cinetica del primo ordine di tipo Arrhenius. È frenata dove l'acqua è ancora abbondante (a<sub>w</sub> &gt; 0,8), perché le reazioni di Maillard e la caramellizzazione hanno bisogno di una superficie asciutta e calda. Le coordinate a* e b* seguono il percorso tipico dell'imbrunimento del pane.</p>
+      <div class="eq">dL*/dt = −A e<sup>−E/RT</sup> f(a<sub>w</sub>) (L* − L*<sub>∞</sub>),  E = 90 kJ/mol</div>
+      <p>Limiti: il modello è 1D. Non distingue la base appoggiata alla pietra dalla calotta, non calcola la pressione nei pori e tratta la crosta in modo semplificato. I parametri cinetici dell'imbrunimento e dell'espansione sono calibrati su valori tipici, non misurati su un impasto specifico.</p>
+    </div>
+  </div>
+
+  <h2 style="margin-top:28px">Fonti</h2>
+  <ul class="refs">
+    <li>Mondal A., Datta A.K. (2008). Bread baking – A review. <i>Journal of Food Engineering</i> 86, 465–474. <a href="https://www.sciencedirect.com/science/article/pii/S0260877407005869">sciencedirect.com</a></li>
+    <li>Purlis E. (2011). Bread baking: technological considerations based on process modelling and simulation. <i>Journal of Food Engineering</i> 103, 92–102. <a href="https://www.sciencedirect.com/science/article/pii/S0260877410004899">sciencedirect.com</a></li>
+    <li>Vanin F.M., Lucas T., Trystram G. (2009). Crust formation and its role during bread baking. <i>Trends in Food Science &amp; Technology</i> 20, 333–343. <a href="https://www.sciencedirect.com/science/article/pii/S0924224409001307">sciencedirect.com</a></li>
+    <li>Articolo PubMed 37010110. <a href="https://pubmed.ncbi.nlm.nih.gov/37010110/">pubmed.ncbi.nlm.nih.gov</a></li>
+    <li>Articolo del <i>Journal of Cereal Science</i> (2010). <a href="https://www.sciencedirect.com/science/article/pii/S0733521010000809">sciencedirect.com</a></li>
+    <li>Purlis E., Salvadori V.O. (2009). Bread baking as a moving boundary problem, parti 1 e 2. <i>Journal of Food Engineering</i> 91, 428–442.</li>
+    <li>Purlis E., Salvadori V.O. (2009). Modelling the browning of bread during baking. <i>Food Research International</i> 42, 865–870.</li>
+    <li>Zhang J., Datta A.K. (2006). Mathematical modeling of bread baking process. <i>Journal of Food Engineering</i> 75, 78–89.</li>
+    <li>Zanoni B., Peri C., Pierucci S. (1993). A study of the bread-baking process. I: A phenomenological model. <i>Journal of Food Engineering</i> 19, 389–398.</li>
+    <li>Zanoni B., Peri C., Bruno D. (1995). Modelling of browning kinetics of bread crust during baking. <i>LWT</i> 28, 604–609.</li>
+    <li>Thorvaldsson K., Janestad H. (1999). A model for simultaneous heat, water and vapour diffusion. <i>Journal of Food Engineering</i> 40, 167–172.</li>
+    <li>Broyart B., Trystram G., Duquenoy A. (1998). Predicting colour kinetics during cracker baking. <i>Journal of Food Engineering</i> 35, 351–368.</li>
+    <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
+  </ul>
+  <p class="small">Gli abbinamenti fra i link ScienceDirect forniti e i titoli sono dedotti dagli identificativi e non sono stati verificati sulle pagine. Non è stato possibile leggere le pagine originali.</p>
+</section>
+<footer class="wrap">Tutto è generato dal codice: modello numerico, forno, pane, alveoli e grafici. Nessuna immagine esterna.</footer>
+
+<script src="model.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
