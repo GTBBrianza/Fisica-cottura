@@ -74,3 +74,54 @@ test('P/L più basso → più oven spring e alveoli più grandi (fino a P/L ≈ 
   assert.ok(ext.volRatio > ten.volRatio);
   assert.ok(ext.alveoloMm > ten.alveoloMm);
 });
+
+// ---- lievitazione, bolle, enzimi
+const F = o => M.ferment(Object.assign({}, M.DEFAULTS, o));
+
+test('più lievito o più caldo → appretto più breve', () => {
+  const base = F({ yeast: 1, Tferm: 26 }).finalH;
+  assert.ok(F({ yeast: 2, Tferm: 26 }).finalH < base);
+  assert.ok(F({ yeast: 1, Tferm: 30 }).finalH < base);
+  assert.ok(F({ yeast: 1, Tferm: 20 }).finalH > base);
+});
+
+test('idratazione più alta → fermentazione più rapida, ma oltre l\'assorbimento la maglia trattiene meno', () => {
+  assert.ok(F({ hydration: 0.75, W: 380 }).finalH < F({ hydration: 0.55, W: 380 }).finalH);
+  assert.ok(M.capacity(260, 0.85).Emax < M.capacity(260, 0.65).Emax);
+  assert.ok(M.capacity(350, 0.65).Emax > M.capacity(200, 0.65).Emax);
+});
+
+test('poolish: più estensibile (P/L effettivo più basso) della biga e dell\'impasto diretto', () => {
+  const dir = F({ preferment: 'nessuno' });
+  const pol = F({ preferment: 'poolish', prefFrac: 0.3, prefHyd: 1.0, prefYeast: 0.2, prefH: 14, prefT: 20 });
+  const big = F({ preferment: 'biga', prefFrac: 0.3, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 });
+  assert.ok(pol.PLeff < dir.PLeff);
+  assert.ok(pol.PLeff < big.PLeff);
+  assert.ok(pol.pref.growth > 1);
+});
+
+test('sovralievitazione → stato e spinta in forno ridotta', () => {
+  const ok = F({ autoFinal: true });
+  const over = F({ autoFinal: false, finalH: 8 });
+  assert.equal(over.status, 'sovralievitato');
+  assert.ok(over.eta < ok.eta);
+});
+
+test('popolazione di bolle: la fusione allarga la distribuzione, più con farina debole', () => {
+  const s0 = M.bubbleStats(F({ autoFinal: false, finalH: 1 }).bubbles);
+  const s1 = M.bubbleStats(F({ autoFinal: false, finalH: 3 }).bubbles);
+  assert.ok(s1.span > s0.span && s1.dv50 > s0.dv50);
+  const strong = F({ W: 380, autoFinal: false, finalH: 2 }), weak = F({ W: 180, autoFinal: false, finalH: 2 });
+  assert.ok(weak.merges > strong.merges);
+});
+
+test('enzimi: asparaginasi riduce l\'acrilammide, maltogenica rallenta il raffermamento', () => {
+  const o = { R0: 0.05, tEnd: 30 * 60 };
+  const base = M.simulate(o);
+  const asp = M.simulate(Object.assign({ enzymes: ['asparaginasi'] }, o));
+  const mal = M.simulate(Object.assign({ enzymes: ['amilasiMaltogenica'] }, o));
+  assert.ok(asp.summary.acrIndex < 0.5 * base.summary.acrIndex);
+  assert.ok(mal.staling.doubleDays === null || mal.staling.doubleDays > (base.staling.doubleDays ?? 99));
+  const gox = F({ enzymes: ['glucosioOssidasi'] }), pro = F({ enzymes: ['proteasi'] });
+  assert.ok(gox.Weff > F({}).Weff && pro.Weff < F({}).Weff);
+});

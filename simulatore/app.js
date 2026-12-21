@@ -4,23 +4,36 @@
   const $ = id => document.getElementById(id);
   const nf = (v, d = 0) => Number(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
   const mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-  const KEY = 'pane-sim-v1';
+  const KEY = 'pane-sim-v2';
 
+  const NOPREF = { preferment: 'nessuno', prefFrac: 0.3, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
+  const BIGA = { preferment: 'biga', prefFrac: 0.5, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
+  const POOLISH = { preferment: 'poolish', prefFrac: 0.3, prefHyd: 1.0, prefYeast: 0.2, prefH: 14, prefT: 20 };
   const PRESETS = {
-    pagnotta: { nome: 'Pagnotta', shape: 'sfera', R0: 60, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 68, density: 400, PL: 0.55, T0: 26 },
-    baguette: { nome: 'Baguette', shape: 'cilindro', R0: 28, Toven: 250, oven: 'refrattario', steamMin: 8, tEnd: 22, hydration: 68, density: 350, PL: 0.45, T0: 25 },
-    panino: { nome: 'Panino', shape: 'sfera', R0: 40, Toven: 220, oven: 'ventilato', steamMin: 3, tEnd: 18, hydration: 60, density: 380, PL: 0.7, T0: 26 },
-    focaccia: { nome: 'Focaccia', shape: 'lastra', R0: 12, Toven: 230, oven: 'statico', steamMin: 0, tEnd: 22, hydration: 75, density: 450, PL: 0.5, T0: 26 },
+    pagnotta: Object.assign({ nome: 'Pagnotta', shape: 'sfera', R0: 60, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 70, W: 280, PL: 0.55, yeast: 0.8, Tferm: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: [] }, NOPREF),
+    baguette: Object.assign({ nome: 'Baguette', shape: 'cilindro', R0: 28, Toven: 250, oven: 'refrattario', steamMin: 8, tEnd: 22, hydration: 70, W: 260, PL: 0.5, yeast: 0.6, Tferm: 25, bulkH: 1.5, autoFinal: true, finalH: 1, enzymes: [] }, POOLISH),
+    panino: Object.assign({ nome: 'Panino', shape: 'sfera', R0: 40, Toven: 220, oven: 'ventilato', steamMin: 3, tEnd: 18, hydration: 58, W: 220, PL: 0.8, yeast: 2, Tferm: 27, bulkH: 1, autoFinal: true, finalH: 1, enzymes: ['amilasiFungina', 'xilanasiFungina'] }, NOPREF),
+    focaccia: Object.assign({ nome: 'Focaccia', shape: 'lastra', R0: 12, Toven: 230, oven: 'statico', steamMin: 0, tEnd: 22, hydration: 75, W: 320, PL: 0.5, yeast: 0.3, Tferm: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: [] }, BIGA),
   };
+  const PREFS = { nessuno: NOPREF, biga: BIGA, poolish: POOLISH };
   const ADV = { vapF: 1, crustPerm: 0.03, steamFrac: 0.8 };
   const RANGES = { sfera: [25, 90, 'Raggio della pagnotta'], cilindro: [15, 50, 'Raggio del filone'], lastra: [6, 30, 'Metà dello spessore'] };
-  const SLIDERS = ['R0', 'Toven', 'steamMin', 'tEnd', 'hydration', 'density', 'PL', 'T0', 'vapF', 'crustPerm', 'steamFrac'];
+  const SLIDERS = ['R0', 'Toven', 'steamMin', 'tEnd', 'hydration', 'W', 'PL', 'yeast', 'Tferm', 'bulkH', 'finalH', 'prefFrac', 'prefHyd', 'prefYeast', 'prefH', 'prefT', 'vapF', 'crustPerm', 'steamFrac'];
+  const hrs = v => { const mm = Math.round(v * 60), h = Math.floor(mm / 60), m = mm % 60; return m ? `${h} h ${m} min` : `${h} h`; };
   const FMT = {
     R0: v => `${v} mm`, Toven: v => `${v} °C`, steamMin: v => (+v ? `${v} min` : 'no'), tEnd: v => `${v} min`,
-    hydration: v => `${v} %`, density: v => `${v} kg/m³`, PL: v => `${nf(v, 2)} · ${plWord(+v)}`, T0: v => `${v} °C`,
+    hydration: v => `${v} %`, PL: v => `${nf(v, 2)} · ${plWord(+v)}`, W: v => `${v} · ${wWord(+v)}`,
+    yeast: v => `${nf(v, 2)} %`, Tferm: v => `${v} °C`, bulkH: v => hrs(+v), finalH: v => hrs(+v),
+    prefFrac: v => `${Math.round(v * 100)} %`, prefHyd: v => `${Math.round(v * 100)} %`, prefYeast: v => `${nf(v, 2)} %`, prefH: v => `${v} h`, prefT: v => `${v} °C`,
     vapF: v => nf(v, 1), crustPerm: v => nf(v, 2), steamFrac: v => `${Math.round(v * 100)} %`,
   };
 
+  function wWord(x) {
+    if (x < 170) return 'debole';
+    if (x < 260) return 'media';
+    if (x < 340) return 'forte';
+    return 'molto forte';
+  }
   function plWord(x) {
     if (x < 0.35) return 'molto estensibile';
     if (x < 0.7) return 'equilibrata';
@@ -43,19 +56,31 @@
     setShapeRange(sh);
     for (const k of SLIDERS) if (p[k] !== undefined) $(k).value = p[k];
     if (p.oven) $('oven').value = p.oven;
+    if (p.preferment) $('preferment').value = p.preferment;
+    if (p.autoFinal !== undefined) $('autoFinal').checked = !!p.autoFinal;
+    if (p.enzymes) document.querySelectorAll('#enzList input').forEach(c => { c.checked = p.enzymes.includes(c.value); });
+    toggles();
   }
+  function toggles() {
+    $('finalH').disabled = $('autoFinal').checked;
+    document.querySelector('.pref').style.display = $('preferment').value === 'nessuno' ? 'none' : '';
+  }
+  function enzymes() { return [...document.querySelectorAll('#enzList input:checked')].map(c => c.value); }
   function read() {
     const v = k => parseFloat($(k).value);
     return {
       shape: shape(), R0: v('R0') / 1000, Toven: v('Toven'), oven: $('oven').value, steamMin: v('steamMin'),
-      tEnd: v('tEnd') * 60, hydration: v('hydration') / 100, density: v('density'), PL: v('PL'), T0: v('T0'),
+      tEnd: v('tEnd') * 60, hydration: v('hydration') / 100, W: v('W'), PL: v('PL'),
+      yeast: v('yeast'), Tferm: v('Tferm'), bulkH: v('bulkH'), autoFinal: $('autoFinal').checked, finalH: v('finalH'),
+      preferment: $('preferment').value, prefFrac: v('prefFrac'), prefHyd: v('prefHyd'), prefYeast: v('prefYeast'), prefH: v('prefH'), prefT: v('prefT'),
+      enzymes: enzymes(),
       vapF: v('vapF'), crustPerm: v('crustPerm'), steamFrac: v('steamFrac'),
     };
   }
   function outputs() { for (const k of SLIDERS) $(k + 'o').textContent = FMT[k]($(k).value); }
   function save() {
     try {
-      const o = { shape: shape(), oven: $('oven').value, presetName };
+      const o = { shape: shape(), oven: $('oven').value, presetName, preferment: $('preferment').value, autoFinal: $('autoFinal').checked, enzymes: enzymes() };
       for (const k of SLIDERS) o[k] = $(k).value;
       localStorage.setItem(KEY, JSON.stringify(o));
     } catch (e) { /* archiviazione non disponibile */ }
@@ -69,8 +94,31 @@
     idx = keepTime ? Math.round(frac * (sim.snaps.length - 1)) : sim.snaps.length - 1;
     $('time').value = idx;
     finding();
+    fermUI();
     table();
     show(true);
+  }
+
+  // ---- lievitazione ------------------------------------------------------------
+  function fermUI() {
+    const f = sim.fer, p = sim.params;
+    const warns = f.warnings.slice();
+    if (sim.staling.gummy) warns.push("L'amilasi batterica è termostabile: a dosi alte la mollica può diventare gommosa.");
+    $('warn').innerHTML = warns.map(w => `<div>${w}</div>`).join('');
+    const pref = p.preferment === 'nessuno' ? 'Impasto diretto' : `${p.preferment === 'biga' ? 'Biga' : 'Poolish'} con il ${nf(p.prefFrac * 100)} % della farina, maturata ${nf(p.prefH)} h a ${nf(p.prefT)} °C`;
+    $('fermText').textContent = `${pref}; ${nf(p.yeast, 2)} % di lievito fresco, lievitazione a ${nf(p.Tferm)} °C. Puntata ${hrs(p.bulkH)}, appretto ${hrs(f.finalH)}${p.autoFinal ? ' (calcolato)' : ''}: in tutto ${hrs(f.totalH)} dall'impasto al forno. L'impasto entra in forno ${f.status}, a ${nf(f.E, 1)} volte il volume iniziale su un massimo di ${nf(f.Emax, 1)}.`;
+    const rows = [
+      ['Densità', `${nf(f.density)} kg/m³`],
+      ['Lieviti attivi', `${nf(f.Y / 10, 2)} % equivalente`],
+      ['Zuccheri fermentescibili', `${nf(f.S / 10, 2)} %`],
+      ['W effettivo', nf(f.Weff)],
+      ['P/L effettivo', nf(f.PLeff, 2)],
+      ['Acidità (indice)', nf(f.A, 2)],
+      ['Proteolisi (indice)', nf(f.D, 2)],
+      ['Spinta disponibile η', nf(f.eta, 2)],
+    ];
+    if (f.pref) rows.push(['Lieviti cresciuti nel prefermento', `×${nf(f.pref.growth, 1)}`], ['Zuccheri rimasti nel prefermento', `${nf(f.pref.S / 10, 2)} %`]);
+    $('fermFacts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   }
 
   function crustWord(L) {
@@ -88,7 +136,7 @@
     const core = S.coreDoneTime !== null
       ? `il cuore arriva a 96 °C dopo ${nf(S.coreDoneTime / 60)} minuti`
       : `il cuore non arriva a 96 °C (si ferma a ${nf(S.Tcore)} °C): serve più tempo`;
-    $('finding').textContent = `${what}: ${core}. A fine cottura la crosta è ${crustWord(S.Lsurf)} (L* ${nf(S.Lsurf)}) e spessa ${nf(S.crustMm, 1)} mm, il pane ha perso il ${nf(S.weightLoss, 1)} % del peso ed è cresciuto del ${nf((S.volRatio - 1) * 100)} %, con alveoli di ${nf(S.alveoloMm, 1)} mm in media.`;
+    $('finding').textContent = `${what}: ${core}. A fine cottura la crosta è ${crustWord(S.Lsurf)} (L* ${nf(S.Lsurf)}) e spessa ${nf(S.crustMm, 1)} mm, il pane ha perso il ${nf(S.weightLoss, 1)} % del peso ed è cresciuto in forno del ${nf((S.volRatio - 1) * 100)} %. Metà del volume degli alveoli è in bolle sopra ${nf(S.alveoloMm, 1)} mm.`;
   }
 
   // ---- indicatori -------------------------------------------------------------
@@ -102,8 +150,10 @@
       [`+${nf((s.volRatio - 1) * 100)} %`, s.locked ? `volume · crosta rigida a ${mmss(S.lockTime)}` : 'volume · ancora in crescita'],
       [`${nf(s.crustMm, 1)} mm`, 'crosta (umidità < 13 %)'],
       [`<i style="background:rgb(${rgb})"></i>${nf(s.Lsurf)}`, `L* crosta · ${crustWord(s.Lsurf)}`],
-      [`${nf(s.alveoloMm, 1)} mm`, 'alveolo medio della mollica'],
+      [`${nf(S.alveoloMm, 1)} mm`, 'alveoli: mediana in volume (Dv50)'],
+      [`${nf(sim.bub ? sim.bub.stats.dv90 * 1000 : 0, 1)} mm`, 'alveoli grandi (Dv90)'],
       [`${nf(s.porosity * 100)} %`, 'porosità della mollica'],
+      [nf(S.acrIndex), 'acrilammide, indice (100 = riferimento)'],
       [`${nf(s.gelCore * 100)} %`, 'amido gelatinizzato al cuore'],
       [`${nf(s.yeastAlive * 100)} %`, 'lieviti ancora vivi'],
     ];
@@ -137,6 +187,7 @@
     const Y = v => h - m.b - (v - y0) / (y1 - y0 || 1) * (h - m.t - m.b);
     let out = "";
     if (cfg.band) out += `<rect x="${X(cfg.band[0])}" y="${m.t}" width="${Math.max(0, X(cfg.band[1]) - X(cfg.band[0]))}" height="${h - m.t - m.b}" fill="${cfg.bandColor || 'var(--wheat)'}" opacity="0.8"/>`;
+    if (cfg.hband) out += `<rect x="${m.l}" y="${Y(cfg.hband[1])}" width="${w - m.l - m.r}" height="${Math.max(0, Y(cfg.hband[0]) - Y(cfg.hband[1]))}" fill="var(--wheat)" opacity="0.9"/>`;
     out += '<g class="axis">';
     for (const t of yt) out += `<line x1="${m.l}" x2="${w - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end">${cfg.yFmt(t)}</text>`;
     for (const t of ticks(x0, x1, Math.max(3, Math.floor((w - m.l - m.r) / 70)))) out += `<text x="${X(t)}" y="${h - 10}" text-anchor="middle">${cfg.xFmt(t)}</text>`;
@@ -191,6 +242,28 @@
     svg.addEventListener('click', ev => { const cfg = svg._cfg; if (cfg.onPick) cfg.onPick(near(ev)); });
   }
 
+  // istogramma a barre raggruppate (classi logaritmiche di diametro)
+  function bars(svg, edges, series) {
+    const w = svg.clientWidth, h = svg.clientHeight;
+    if (!w) return;
+    const m = { l: 42, r: 10, t: 10, b: 30 };
+    const n = edges.length - 1;
+    let ymax = 0; for (const s of series) for (const v of s.y) ymax = Math.max(ymax, v);
+    const yt = ticks(0, ymax * 1.08, 4), y1 = yt[yt.length - 1] || 1;
+    const bw = (w - m.l - m.r) / n, gap = 2, sw = (bw - 2 * gap) / series.length;
+    const Y = v => h - m.b - v / y1 * (h - m.t - m.b);
+    let out = '<g class="axis">';
+    for (const t of yt) out += `<line x1="${m.l}" x2="${w - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end">${nf(t * 100)} %</text>`;
+    for (let k = 0; k < n - 1; k += 2) out += `<text x="${m.l + k * bw}" y="${h - 10}" text-anchor="middle">${nf(edges[k] * 1000, edges[k] < 1e-3 ? 2 : 1)}</text>`;
+    out += `<text x="${w - m.r}" y="${h - 10}" text-anchor="end">mm</text></g>`;
+    series.forEach((s, j) => s.y.forEach((v, k) => {
+      if (v <= 0) return;
+      const x = m.l + k * bw + gap + j * sw, y = Y(v);
+      out += `<path d="M${x},${h - m.b}V${y + 3}q0,-3 3,-3h${Math.max(0, sw - 8)}q3,0 3,3V${h - m.b}Z" fill="${s.color}"><title>${s.name}: ${nf(v * 100, 1)} % del volume fra ${nf(edges[k] * 1000, 2)} e ${nf(edges[k + 1] * 1000, 2)} mm</title></path>`;
+    }));
+    svg.innerHTML = out;
+  }
+
   const css = n => `var(--${n})`;
   function charts(s) {
     const sn = sim.snaps, tm = sn.map(q => q.t / 60), cur = s.t / 60;
@@ -224,6 +297,29 @@
     }));
     chart($('cWL'), Object.assign({}, timeCfg, { band: null, series: [{ name: 'Calo peso', color: css('s1'), y: sn.map(q => q.weightLoss) }], yFmt: v => `${nf(v)} %`, yTip: v => `${nf(v, 1)} %`, yMin: 0 }));
     chart($('cV'), Object.assign({}, timeCfg, { band: null, series: [{ name: 'Volume', color: css('s1'), y: sn.map(q => q.volRatio) }], yFmt: v => `${nf(v, 2)}×`, yTip: v => `${nf(v, 2)}×`, yMin: 1 }));
+    // lievitazione
+    const tl = sim.fer.timeline;
+    const Emax = tl.map(q => q.Emax);
+    chart($('cE'), {
+      x: tl.map(q => q.t), xFmt: v => `${nf(v, v < 10 ? 1 : 0)} h`, tipX: v => `${nf(v, 2)} h (${tl.find(q => q.t >= v - 1e-6)?.phase || ''})`,
+      series: [
+        { name: 'Volume', color: css('s1'), y: tl.map(q => q.E) },
+        { name: 'Massimo trattenibile', short: 'Massimo', color: css('ink2'), y: Emax, dash: true },
+      ],
+      band: undefined, yFmt: v => `${nf(v, 1)}×`, yTip: v => `${nf(v, 2)}×`, yMin: 1,
+      hband: [1 + 0.55 * (Emax[Emax.length - 1] - 1), 1 + 0.9 * (Emax[Emax.length - 1] - 1)],
+    });
+    // distribuzione degli alveoli
+    if (sim.bub) {
+      const e = sim.bub.entry, fi = sim.bub.stats;
+      bars($('cB'), e.edges, [{ name: "All'infornata", color: css('s3'), y: e.hist }, { name: 'A fine cottura', color: css('s1'), y: fi.hist }]);
+    }
+    const st = sim.staling;
+    chart($('cS'), {
+      x: st.days, xFmt: v => `${nf(v)} g`, tipX: v => `giorno ${nf(v, 2)}`,
+      series: [{ name: 'Durezza', color: css('s2'), y: st.firm }],
+      yFmt: v => `${nf(v, 1)}×`, yTip: v => `${nf(v, 2)}× rispetto al pane appena sfornato`, yMin: 1, yMax: 3,
+    });
     chart($('cL'), Object.assign({}, timeCfg, { band: null, series: [{ name: 'L* crosta', color: css('s1'), y: sn.map(q => q.Lsurf) }], yFmt: v => nf(v), yTip: v => nf(v, 1), yMin: 20, yMax: 80 }));
   }
 
@@ -286,6 +382,8 @@
       const pr = Object.values(PRESETS).find(p => p.shape === shape());
       $('R0').value = pr.R0;
     }
+    if (e.target.id === 'preferment') apply(Object.assign({}, PREFS[e.target.value], { preferment: e.target.value }));
+    if (e.target.id === 'autoFinal') toggles();
     presetName = 'Pane';
     changed();
   });
@@ -305,6 +403,8 @@
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => sim && charts(sim.snaps[idx]));
 
   // ---- avvio --------------------------------------------------------------------
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  $('enzList').innerHTML = M.ENZYMES.map(z => `<label class="enz"><input type="checkbox" id="enz-${z.id}" value="${z.id}"><b>${esc(z.nome)} · <span style="font-weight:500">${esc(z.gruppo)}</span></b><span>${esc(z.azione)}</span><i>Es. ${esc(z.esempi)}</i></label>`).join('');
   let init = Object.assign({}, ADV, PRESETS.pagnotta);
   try {
     const sv = JSON.parse(localStorage.getItem(KEY) || 'null');

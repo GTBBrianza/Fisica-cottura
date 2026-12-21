@@ -150,7 +150,25 @@
     density: 400,          // kg/m3 impasto lievitato
     T0: 28,                // °C impasto all'infornata
     PL: 0.55,              // rapporto P/L dell'alveografo di Chopin (tenacità / estensibilità)
+    W: 260,                // forza della farina (alveografo, 10^-4 J)
     eta: null,             // se indicato, sostituisce la conversione da P/L
+    // lievitazione (se ferment è false si usano density e T0 così come sono)
+    ferment: true,
+    yeast: 1.0,            // % lievito di birra fresco sulla farina totale (nell'impasto finale)
+    Tferm: 26,             // °C lievitazione (anche temperatura all'infornata)
+    bulkH: 1.5,            // h puntata
+    autoFinal: true,       // appretto fino al punto giusto
+    finalH: 1,             // h appretto se non automatico
+    preferment: 'nessuno', // 'nessuno' | 'biga' | 'poolish'
+    prefFrac: 0.3,         // frazione della farina nel prefermento
+    prefHyd: 0.45,         // idratazione del prefermento
+    prefYeast: 1.0,        // % lievito sulla farina del prefermento
+    prefH: 16,             // h maturazione del prefermento
+    prefT: 18,             // °C maturazione del prefermento
+    coalK: 10,             // 1/h costante di coalescenza delle bolle in lievitazione
+    coalOven: 120,         // 1/h coalescenza in forno (rottura dei film durante l'espansione)
+    enzymes: [],           // id della tabella ENZYMES
+    acrA: 1.2e9, acrEa: 120e3,           // formazione di acrilammide (indice relativo)
     tEnd: 40 * 60,         // s
     N: 60,                 // celle
     snapEvery: 5,          // s tra un'istantanea e l'altra
@@ -169,10 +187,346 @@
     flourMoisture: 0.14,
   };
 
+  // ---- enzimi (effetto alla dose tipica, senza dosaggi) ----------------------
+  // Moltiplicatori qualitativi su parametri del modello. Sono stime basate sul meccanismo
+  // d'azione di ogni classe, non misure: vanno calibrati su prove di panificazione.
+  const ENZYMES = [
+    { id: 'amilasiFungina', nome: 'Amilasi fungina', gruppo: 'Correzione farina', esempi: 'Fungamyl 4000 SG',
+      azione: "Libera maltosio dall'amido danneggiato: più gas, più spinta in forno, crosta più colorita.",
+      kAm: 2.0, coal: 0.9, brown: 1.1 },
+    { id: 'amilasiBatterica', nome: 'Amilasi batterica', gruppo: 'Anti-raffermamento', esempi: 'BAN 800 MG',
+      azione: 'Termostabile, agisce durante la cottura: mollica più morbida a lungo, ma può diventare gommosa.',
+      staleK: 0.6, staleInf: 0.7, gummy: true },
+    { id: 'amiloglucosidasi', nome: 'Amiloglucosidasi', gruppo: 'Aspetto', esempi: 'AMG 1100 BG, GoldCrust 3300 BG',
+      azione: 'Produce glucosio: crosta più colorita in meno tempo, più zuccheri per i lieviti.',
+      sugarGen: 1.2, brown: 1.35, acr: 1.15 },
+    { id: 'amilasiMaltogenica', nome: 'Amilasi maltogenica', gruppo: 'Anti-raffermamento', esempi: 'Novamyl G, Novamyl 3D G, Novamyl Rye, Bakezyme Master, Novamyl BestBite',
+      azione: "Rallenta la retrogradazione dell'amido: mollica morbida ed elastica per più giorni.",
+      staleK: 0.5, staleInf: 0.55 },
+    { id: 'xilanasiFungina', nome: 'Xilanasi fungina', gruppo: 'Condizionamento', esempi: 'Veron 191, Bakezyme HS 20.000 BG, Bakezyme real-X, Pentopan mono BG, Bakezyme HSP 6000 BG',
+      azione: "Ridistribuisce l'acqua legata agli arabinoxilani: impasto più lavorabile, più spinta, mollica più uniforme.",
+      eta: 1.12, coal: 0.85, Emax: 1.03 },
+    { id: 'xilanasiBatterica', nome: 'Xilanasi batterica', gruppo: 'Condizionamento', esempi: 'Panzea BG, Veron RL',
+      azione: 'Come la fungina, con più tolleranza alla fermentazione.',
+      eta: 1.12, coal: 0.85, Emax: 1.06, collapse: 0.6 },
+    { id: 'cellulasi', nome: 'Cellulasi', gruppo: 'Condizionamento', esempi: 'Veron CP',
+      azione: 'Per farine integrali e di segale: impasto più asciutto e stabile, più volume.',
+      eta: 1.08, Emax: 1.04 },
+    { id: 'glucosioOssidasi', nome: 'Glucosio ossidasi', gruppo: 'Rinforzo glutine', esempi: 'Veron Oxibake, Bakezyme GoPure',
+      azione: 'Ossida il glutine: maglia più forte e meno appiccicosa, più tolleranza alla lievitazione.',
+      W: 1.15, PL: 1.12, Emax: 1.06, collapse: 0.6, coal: 0.8 },
+    { id: 'transglutaminasi', nome: 'Transglutaminasi', gruppo: 'Rinforzo glutine', esempi: 'Veron TG, Activa TG',
+      azione: 'Lega lisina e glutammina: impasto più stabile e più tenace.',
+      W: 1.1, PL: 1.25, coal: 0.85 },
+    { id: 'fosfolipasi', nome: 'Fosfolipasi', gruppo: 'Rinforzo impasto', esempi: 'Veron Hyperbake ST Flex ZL, Lipopan Max BG',
+      azione: 'Lipidi polari che stabilizzano i film tra le bolle: meno fusioni, più volume e tolleranza.',
+      eta: 1.1, Emax: 1.05, collapse: 0.7, coal: 0.7 },
+    { id: 'lipasi', nome: 'Lipasi neutra', gruppo: 'Rinforzo impasto', esempi: 'Lipopan 50 BG',
+      azione: 'Mollica più fine e affettabile.',
+      coal: 0.85 },
+    { id: 'asparaginasi', nome: 'Asparaginasi', gruppo: 'Riduzione acrilammide', esempi: 'Preventase M',
+      azione: "Trasforma l'asparagina in acido aspartico: molta meno acrilammide, stesso colore e gusto.",
+      acr: 0.25 },
+    { id: 'proteasi', nome: 'Proteasi', gruppo: 'Indebolimento glutine', esempi: 'Bakezyme PPU 95.000',
+      azione: 'Taglia il glutine: impasto più estensibile, meno tenace.',
+      W: 0.8, PL: 0.6, Dadd: 0.1 },
+  ];
+  function enzymeEffects(list) {
+    const e = { kAm: 1, sugarGen: 0, brown: 1, acr: 1, coal: 1, eta: 1, Emax: 1, collapse: 1, W: 1, PL: 1, staleK: 1, staleInf: 1, Dadd: 0, gummy: false };
+    for (const id of list || []) {
+      const z = ENZYMES.find(x => x.id === id);
+      if (!z) continue;
+      for (const k of ['kAm', 'brown', 'acr', 'coal', 'eta', 'Emax', 'collapse', 'W', 'PL', 'staleK', 'staleInf']) if (z[k]) e[k] *= z[k];
+      if (z.sugarGen) e.sugarGen += z.sugarGen;
+      if (z.Dadd) e.Dadd += z.Dadd;
+      if (z.gummy) e.gummy = true;
+    }
+    return e;
+  }
+
+  // =====================================================================
+  //  LIEVITAZIONE: prefermento (biga / poolish), puntata, formatura, appretto
+  // =====================================================================
+  //
+  // Per kg di farina: lieviti Y [g di lievito fresco equivalente], zuccheri fermentescibili S [g],
+  // amido danneggiato accessibile all'amilasi Ad [g], CO2 prodotta [m3 a 25 °C],
+  // acidità A [0..1] e proteolisi D [0..1] (indici adimensionali).
+  // La CO2 prima satura l'acqua dell'impasto, poi gonfia le bolle. Il volume massimo che la maglia
+  // trattiene dipende dalla forza W (alveografo) e dall'idratazione rispetto all'assorbimento.
+
+  const FERM = {
+    qRef: 0.075e-3,     // m3 CO2 /(g lievito · h) a 27 °C, idratazione 65 %
+    muOpt: Math.LN2 / 2.5, // 1/h crescita dei lieviti all'ottimo
+    Ymax: 30,           // g/kg farina
+    S0: 15,             // g/kg farina zuccheri liberi iniziali
+    Ad0: 60,            // g/kg farina amido danneggiato
+    kAm: 0.035,         // 1/h amilasi a 27 °C
+    Ks: 2,              // g/kg Monod
+    co2PerSugar: 0.27e-3, // m3 CO2 per g di zucchero
+    kA: 0.36, kD: 0.074, // 1/h a 25 °C: acidificazione, proteolisi
+    air0: 0.06,         // frazione d'aria inglobata dall'impastamento
+    keepDegas: 0.3,     // frazione di gas che resta dopo la formatura
+    target: 0.75,       // appretto "al punto giusto": 75 % della capacità di espansione
+  };
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  const q10 = (T, Tref, Q) => Math.pow(Q, (T - Tref) / 10);
+  const fq = h => clampN(0.55 + 0.65 * (h - 0.45) / 0.55, 0.5, 1.3);
+  const fQ = T => ctmi(T, 2, 38, 52) / ctmi(27, 2, 38, 52);
+
+  // generatore pseudo-casuale riproducibile
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  // Capacità di espansione (volume massimo / volume dell'impasto appena impastato)
+  function capacity(W, h) {
+    const hCap = 0.48 + 0.9 * W / 1000;               // assorbimento tipico della farina
+    const over = Math.max(0, h - hCap);
+    return { Emax: 1 + 2.0 * Math.pow(W / 250, 0.7) * Math.max(0.55, 1 - 1.5 * over), hCap, over };
+  }
+
+  // Un passo delle cinetiche di fermentazione (stato per kg di farina)
+  function fermStep(st, T, h, dt, enz) {
+    enz = enz || { kAm: 1, sugarGen: 0 };
+    const Sm = st.S / (FERM.Ks + st.S);
+    const prod = FERM.qRef * fQ(T) * fq(h) / fq(0.65) * st.Y * Sm * dt;              // m3 CO2
+    const mu = FERM.muOpt * ctmi(T, 4, 32, 42) * clampN((h - 0.35) / 0.5, 0.15, 1.2) * Sm;
+    st.Y += mu * st.Y * (1 - st.Y / FERM.Ymax) * dt;
+    const am = FERM.kAm * enz.kAm * q10(T, 27, 2.2) * st.Ad * dt;
+    st.Ad -= am;
+    const amg = enz.sugarGen * q10(T, 27, 2.2) * dt;     // glucosio dall'amiloglucosidasi
+    st.S = Math.max(0, st.S + am + amg - prod / FERM.co2PerSugar);
+    st.A += FERM.kA * q10(T, 25, 2.2) * clampN((h - 0.3) / 0.7, 0, 1.2) * (1 - st.A) * dt;
+    st.D += FERM.kD * q10(T, 25, 2.2) * Math.pow(clampN((h - 0.35) / 0.65, 0, 1.2), 2) * (1 - st.D) * dt;
+    return prod;
+  }
+
+  // ---- popolazione di bolle (Monte Carlo) --------------------------------
+  // Ogni elemento rappresenta "w" bolle reali di pari volume. La crescita per diffusione è
+  // proporzionale al raggio, meno un termine di Laplace che fa sparire le bolle piccole;
+  // la coalescenza dipende dalla frazione di gas, dalla forza della maglia e dall'idratazione.
+  function Bubbles(seed, n, Vair) {
+    const r = rng(seed);
+    const v = [], f = [];
+    const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
+    for (let i = 0; i < n; i++) {
+      // lognormale: mediana 80 µm, sigma 0,5 (bolle dopo l'impastamento)
+      const d = 80e-6 * Math.exp(0.5 * gauss());
+      v.push(Math.PI / 6 * d * d * d);
+      // apporto locale di CO2: lieviti e zuccheri non sono distribuiti in modo uniforme
+      f.push(Math.exp(0.45 * gauss()));
+    }
+    let sum = v.reduce((a, b) => a + b, 0);
+    return { v, f, w: Vair / sum, r, merges: 0 };
+  }
+  const bTotal = B => B.w * B.v.reduce((a, b) => a + b, 0);
+  function bGrow(B, dV, dt) {
+    // dV: gas totale da distribuire (m3); termine di Laplace: perdita di volume fissa per bolla
+    const kap = 3e-15 * dt;
+    const v = B.v, f = B.f;
+    let sr = 0;
+    for (let i = 0; i < v.length; i++) sr += Math.cbrt(v[i]) * f[i];
+    const lam = (dV / B.w + kap * v.length) / sr;
+    const out = [], fo = [];
+    for (let i = 0; i < v.length; i++) {
+      const nv = v[i] + lam * Math.cbrt(v[i]) * f[i] - kap;
+      if (nv > 1e-16) { out.push(nv); fo.push(f[i]); }
+    }
+    B.v = out; B.f = fo;
+    B.v.length < 400 && bRefill(B);
+  }
+  function bScale(B, f) { for (let i = 0; i < B.v.length; i++) B.v[i] *= f; }
+  function bRefill(B) { // mantiene il campione abbastanza numeroso
+    const n = B.v.length;
+    for (let i = 0; i < n; i++) { B.v.push(B.v[i]); B.f.push(B.f[i]); }
+    B.w /= 2;
+  }
+  function bCoalesce(B, rate, dt) {
+    // Fusioni attese nel passo: la bolla che si rompe è scelta in proporzione alla sua
+    // superficie (più vicine), il partner è una vicina qualsiasi. Così le bolle grandi
+    // crescono assorbendo le piccole, con velocità proporzionale alla loro superficie.
+    const v = B.v;
+    const lam = rate * v.length * dt;
+    let k = Math.floor(lam); if (B.r() < lam - k) k++;
+    if (!k) return;
+    const n = v.length, cum = new Float64Array(n);
+    let tot = 0;
+    for (let i = 0; i < n; i++) { tot += Math.pow(v[i], 2 / 3); cum[i] = tot; }
+    const dead = new Uint8Array(n);
+    const vmax = Math.PI / 6 * Math.pow(B.dmax || 0.025, 3);
+    for (let m = 0; m < k; m++) {
+      let u = B.r() * tot, lo = 0, hi = n - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < u) lo = mid + 1; else hi = mid; }
+      const i = lo, j = Math.floor(B.r() * n);
+      if (i === j || dead[i] || dead[j] || v[i] + v[j] > vmax) continue;
+      B.f[i] = (v[i] * B.f[i] + v[j] * B.f[j]) / (v[i] + v[j]);
+      v[i] += v[j]; dead[j] = 1; B.merges++;
+    }
+    B.v = v.filter((_, i) => !dead[i]);
+    B.f = B.f.filter((_, i) => !dead[i]);
+    if (B.v.length < 400) bRefill(B);
+  }
+  function bDegas(B, keep) {
+    // la formatura spezza le bolle grandi (sopra 2 volte la mediana) in 8 parti e libera gas
+    const ds = B.v.map(x => Math.cbrt(6 * x / Math.PI)).sort((a, b) => a - b);
+    const dMed = ds[Math.floor(ds.length / 2)];
+    const out = [], fo = [];
+    B.v.forEach((x, i) => {
+      const d = Math.cbrt(6 * x / Math.PI);
+      if (d > 2 * dMed) for (let k = 0; k < 8; k++) { out.push(x / 8); fo.push(B.f[i]); }
+      else { out.push(x); fo.push(B.f[i]); }
+    });
+    const tot = out.reduce((a, b) => a + b, 0);
+    B.w = B.w * (B.v.reduce((a, b) => a + b, 0) * keep) / tot;
+    B.v = out; B.f = fo;
+    // campione troppo numeroso: sottocampiona tenendo il peso coerente
+    while (B.v.length > 6000) { B.v = B.v.filter((_, i) => i % 2 === 0); B.f = B.f.filter((_, i) => i % 2 === 0); B.w *= 2; }
+  }
+  // Statistiche: diametri in numero e in volume, istogramma per classi logaritmiche
+  function bubbleStats(diam, scale) {
+    const d = Array.from(diam, x => x * (scale || 1)).sort((a, b) => a - b);
+    const n = d.length;
+    const qn = q => d[Math.min(n - 1, Math.floor(q * n))];
+    let vt = 0; const vol = d.map(x => { const v = x * x * x; vt += v; return v; });
+    const qv = q => { let acc = 0; for (let i = 0; i < n; i++) { acc += vol[i]; if (acc >= q * vt) return d[i]; } return d[n - 1]; };
+    const edges = []; for (let k = 0; k <= 16; k++) edges.push(0.05e-3 * Math.pow(2, k / 2));
+    const hist = new Array(16).fill(0);
+    for (let i = 0; i < n; i++) { const k = Math.floor(2 * Math.log2(d[i] / 0.05e-3)); hist[clampN(k, 0, 15)] += vol[i] / vt; }
+    return { d10: qn(0.1), d50: qn(0.5), d90: qn(0.9), dv50: qv(0.5), dv90: qv(0.9), span: (qv(0.9) - qv(0.1)) / qv(0.5), edges, hist };
+  }
+
+  function ferment(p) {
+    const out = { warnings: [] };
+    const enz = enzymeEffects(p.enzymes);
+    out.enz = enz;
+    const X0 = (p.hydration + p.flourMoisture) / (1 - p.flourMoisture);
+    const rhoMat = (1 + X0) / (1 / RHO_S + X0 / RHO_W);
+    const rhoUnp = rhoMat * (1 - FERM.air0);
+    const Md = 1 + p.hydration + 0.02;               // kg impasto per kg farina
+    const Vd0 = Md / rhoUnp, Vair = FERM.air0 * Vd0, Vmat = Vd0 - Vair;
+    const dt = 1 / 30;                               // h (2 minuti)
+
+    // ---- prefermento
+    const pf = p.preferment === 'nessuno' ? 0 : clampN(p.prefFrac, 0, 1);
+    const pre = { Y: p.prefYeast * 10, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0 };
+    if (pf > 0) {
+      for (let t = 0; t < p.prefH - 1e-9; t += dt) fermStep(pre, p.prefT, p.prefHyd, dt, enz);
+      out.pref = { Y: pre.Y, S: pre.S, A: pre.A, D: pre.D, growth: pre.Y / Math.max(1e-9, p.prefYeast * 10) };
+      if (pre.S < 3) out.warnings.push('Il prefermento ha esaurito gli zuccheri: è troppo maturo.');
+    }
+
+    // ---- impasto finale
+    const st = {
+      Y: pf * pre.Y + p.yeast * 10, S: pf * pre.S + (1 - pf) * FERM.S0, Ad: pf * pre.Ad + (1 - pf) * FERM.Ad0,
+      A: pf * pre.A, D: pf * pre.D + enz.Dadd,
+    };
+    if (pf * p.prefHyd > p.hydration + 1e-9) out.warnings.push("L'acqua del prefermento supera quella totale dell'impasto.");
+    const Wf = () => p.W * enz.W * (1 + 0.2 * st.A - 0.6 * st.D);
+    const PLf = () => Math.max(0.15, p.PL * enz.PL * (1 + 0.3 * st.A - 1.0 * st.D));
+    const B = Bubbles(12345, 3000, Vair);
+    let Cd = 0, Cg = 0, escaped = 0, E = 1, overflow = false;
+    const T = p.Tferm;
+    const Csol = 0.76e-3 * (p.hydration + 0.14) * Math.exp(-0.025 * (T - 25));
+    const gasVol = () => Cg * (T + K0) / 298;
+    const tl = [];   // linea del tempo
+    let phase = 'puntata', t = 0, tShape = p.bulkH, tEnd = null, autoT = null;
+    const maxFinal = 48;
+    const cap = () => { const c = capacity(Wf(), p.hydration); c.Emax = 1 + (c.Emax - 1) * enz.Emax; return c; };
+    const step = () => {
+      const prod = fermStep(st, T, p.hydration, dt, enz);
+      // CO2: prima si scioglie, poi gonfia le bolle
+      let dG = prod;
+      if (Cd < Csol) { const s = Math.min(Csol - Cd, dG); Cd += s; dG -= s; }
+      Cg += dG;
+      const { Emax } = cap();
+      let Epot = (Vd0 + gasVol()) / Vd0;
+      if (Epot > Emax) {
+        // la maglia non trattiene oltre: il gas in eccesso sfugge e la struttura cede
+        const Ecol = Emax * (1 - 0.25 * enz.collapse * (1 - Math.exp(-escaped / (0.5 * Vd0))));
+        const Gtarget = (Ecol - 1) * Vd0 * 298 / (T + K0);
+        escaped += Math.max(0, Cg - Gtarget);
+        Cg = Math.min(Cg, Gtarget);
+        overflow = true;
+        Epot = (Vd0 + gasVol()) / Vd0;
+      }
+      // bolle: il gas aggiunto (o perso) si distribuisce sulla popolazione
+      const Vb = bTotal(B), Vtarget = Vair + gasVol();
+      if (Vtarget > Vb) bGrow(B, Vtarget - Vb, dt); else bScale(B, Vtarget / Vb);
+      E = Epot;
+      const phi = (Vair + gasVol()) / (Vd0 + gasVol());
+      const fphi = phi > 0.5 ? ((phi - 0.5) / 0.5) ** 2 : 0;
+      const g = Math.pow(250 / Wf(), 1.5) * Math.exp(3 * (p.hydration - 0.65)) * (1 + 2 * st.D) * q10(T, 25, 1.5);
+      out.coalG = g;
+      bCoalesce(B, p.coalK * enz.coal * fphi * g, dt);
+      t += dt;
+    };
+    const record = () => {
+      const { Emax } = cap();
+      tl.push({ t, E, Emax, pr: (E - 1) / (Emax - 1), phase, S: st.S, Y: st.Y });
+    };
+    record();
+    while (t < tShape - 1e-9) { step(); if (Math.round(t / dt) % 5 === 0) record(); }
+    // formatura: sgasatura
+    const Ebulk = E;
+    if (overflow) out.warnings.push('La puntata è troppo lunga: l\'impasto supera il massimo che la maglia trattiene prima della formatura e perde forza.');
+    else if (p.autoFinal && p.bulkH > 0 && (Ebulk - 1) / (cap().Emax - 1) < 0.15) out.warnings.push('Puntata molto breve: il gas prodotto si è appena sciolto nell\'impasto, quasi tutta la lievitazione avviene in appretto.');
+    Cg *= FERM.keepDegas; escaped = 0;
+    bDegas(B, (Vair + gasVol()) / (Vair + gasVol() / FERM.keepDegas));
+    E = (Vd0 + gasVol()) / Vd0;
+    phase = 'appretto';
+    record();
+    const tFinalStart = t;
+    const target = FERM.target;
+    const finalH = p.autoFinal ? maxFinal : p.finalH;
+    while (t < tFinalStart + finalH - 1e-9) {
+      step();
+      if (Math.round(t / dt) % 5 === 0) record();
+      const pr = (E - 1) / (cap().Emax - 1);
+      if (autoT === null && pr >= target) { autoT = t - tFinalStart; if (p.autoFinal) break; }
+    }
+    record();
+    if (p.autoFinal && autoT === null) out.warnings.push("L'impasto non raggiunge il punto giusto in 48 ore: troppo poco lievito o temperatura troppo bassa.");
+    const { Emax, hCap, over } = cap();
+    out.coalBase = Math.pow(250 / Wf(), 1.5) * Math.exp(3 * (p.hydration - 0.65)) * (1 + 2 * st.D) * enz.coal;
+    if (over > 0) out.warnings.push(`Idratazione oltre l'assorbimento della farina (circa ${Math.round(hCap * 100)} % con W ${Math.round(p.W)}): l'impasto trattiene meno gas.`);
+    const pr = (E - 1) / (Emax - 1);
+    const reserve = overflow ? -Math.min(0.5, 0.5 * escaped / (0.5 * Vd0) + 0.1) : 1 - pr;
+    const resF = clampN((0.35 + 0.65 * reserve) / (0.35 + 0.65 * (1 - target)), 0.2, 1.8);
+    const W = Wf(), PL = PLf();
+    const Vgas = Vair + gasVol();
+    const Sm = st.S / (FERM.Ks + st.S);
+    Object.assign(out, {
+      timeline: tl, Ebulk, E, Emax, pr, overflow, hCap,
+      density: Md / (Vd0 * E),
+      Weff: W, PLeff: PL, A: st.A, D: st.D, Y: st.Y, S: st.S,
+      finalH: t - tFinalStart, autoT, totalH: t,
+      eta: clampN(etaFromPL(PL) * Math.pow(W / 250, 0.3) * resF * enz.eta, 0.05, 0.85),
+      // produzione relativa di CO2 in forno all'ottimo (1/s), rispetto al gas presente
+      co2Rate: FERM.qRef * fQ(38) * fq(p.hydration) / fq(0.65) * st.Y * Sm / Vgas / 3600,
+      sugarF: (0.5 + st.S / (st.S + 8)) / (0.5 + 15 / 23) * enz.brown,
+      bubbles: Float64Array.from(B.v, x => Math.cbrt(6 * x / Math.PI)),
+      B,
+      merges: B.merges,
+    });
+    out.status = overflow ? 'sovralievitato' : pr < 0.55 ? 'sottolievitato' : pr > 0.9 ? 'al limite' : 'al punto giusto';
+    return out;
+  }
+
   const GEOM = { sfera: 2, cilindro: 1, lastra: 0 };
+  const ACR_REF = 0.0087; // tarato sulla pagnotta di riferimento (230 °C, 40 min, 6 cm)
 
   function simulate(opts) {
     const p = Object.assign({}, DEFAULTS, opts || {});
+    let fer = null;
+    if (p.ferment) {
+      fer = ferment(p);
+      p.density = fer.density;
+      p.T0 = p.Tferm;
+      if (opts.eta == null) p.eta = fer.eta;
+      p.co2Rate = fer.co2Rate;
+      p.brownA = p.brownA * fer.sugarF;
+    }
     const m = GEOM[p.shape];
     if (m === undefined) throw new Error('forma sconosciuta: ' + p.shape);
     const oven = OVENS[p.oven] || OVENS.statico;
@@ -193,7 +547,7 @@
     const V = new Float64Array(N), V0 = new Float64Array(N), mD = new Float64Array(N),
       Vgas0 = new Float64Array(N), Vmat0 = new Float64Array(N), T = new Float64Array(N), X = new Float64Array(N),
       gel = new Float64Array(N), yv = new Float64Array(N), nG = new Float64Array(N),
-      L = new Float64Array(N), isSet = new Uint8Array(N);
+      L = new Float64Array(N), isSet = new Uint8Array(N), acr = new Float64Array(N);
     const rhoDry0 = p.density / (1 + X0);
     let water0 = 0, dry = 0, V0tot = 0;
     for (let i = 0; i < N; i++) {
@@ -456,6 +810,7 @@
         const fa = 1 / (1 + Math.exp((a - p.brownAw) / 0.04));
         const kb = p.brownA * Math.exp(-p.brownEa / (RG * Tk)) * fa;
         L[i] = LINF + (L[i] - LINF) * Math.exp(-kb * dt);
+        acr[i] += p.acrA * Math.exp(-p.acrEa / (RG * Tk)) * fa * dt;
         if (gel[i] > 0.6) isSet[i] = 1;
       }
 
@@ -488,12 +843,48 @@
     snapshot();
 
     const last = snaps[snaps.length - 1];
+
+    // ---- acrilammide: indice relativo (100 = pagnotta di riferimento senza enzimi)
+    let acrTot = 0;
+    for (let i = 0; i < N; i++) acrTot += mD[i] * acr[i];
+    let acrIndex = 100 * acrTot / dry / ACR_REF;
+    if (fer) acrIndex *= fer.enz.acr * (0.5 + fer.S / (fer.S + 8)) / (0.5 + 15 / 23);
+
+    // ---- bolle: espansione in forno e rottura dei film (coalescenza durante l'espansione)
+    let bub = null;
+    if (fer) {
+      let gv = 0, vv = 0;
+      for (let i = 0; i < N; i++) if (X[i] > 0.25) { gv += V[i] * last.gas[i]; vv += V[i]; }
+      const Gc = vv ? gv / vv : 1;
+      const B = { v: fer.B.v.slice(), f: fer.B.f.slice(), w: fer.B.w, r: rng(777), merges: 0 };
+      bScale(B, Gc);
+      const phi = last.porosity;
+      const fphi = phi > 0.5 ? ((phi - 0.5) / 0.5) ** 2 : 0;
+      const window = (lockTime !== null ? lockTime : p.tEnd) / 3600;
+      const steps = 20;
+      for (let k = 0; k < steps; k++) bCoalesce(B, p.coalOven * fphi * fer.coalBase, window / steps);
+      const diam = Float64Array.from(B.v, x => Math.cbrt(6 * x / Math.PI));
+      bub = { diam, Gc, entry: bubbleStats(fer.bubbles), stats: bubbleStats(diam), mergesOven: B.merges };
+    }
+
+    // ---- raffermamento nei giorni dopo la cottura (Avrami, n = 1, 20 °C)
+    const enzE = fer ? fer.enz : enzymeEffects([]);
+    const moist = last.moistCoreWb;
+    const kSt = 0.3 * enzE.staleK * Math.pow(44 / Math.max(30, moist), 1.5);
+    const Finf = 1 + 2 * enzE.staleInf;
+    const days = [], firm = [];
+    for (let d = 0; d <= 7.0001; d += 0.25) { days.push(d); firm.push(1 + (Finf - 1) * (1 - Math.exp(-kSt * d))); }
+    const doubleDays = Finf > 2 ? -Math.log(1 - 1 / (Finf - 1)) / kSt : null;
+
     return {
       params: p,
       shape: p.shape,
       N,
       eta,
       bubble0: d0,
+      fer,
+      bub,
+      staling: { days, firm, doubleDays, gummy: enzE.gummy },
       snaps,
       summary: {
         coreDoneTime,
@@ -503,8 +894,9 @@
         crustMm: last.crustMm,
         Lsurf: last.Lsurf,
         Tcore: last.Tcore,
-        alveoloMm: last.alveoloMm,
+        alveoloMm: bub ? bub.stats.dv50 * 1000 : last.alveoloMm,
         porosity: last.porosity,
+        acrIndex,
         mass0,
         water0,
         waterEnd: (() => { let w = 0; for (let i = 0; i < N; i++) w += mD[i] * X[i]; return w; })(),
@@ -527,5 +919,5 @@
     return [c(r), c(g), c(bb)];
   }
 
-  return { simulate, DEFAULTS, OVENS, etaFromPL, bubble0, aw, xEq, psat, crustLab, lab2rgb, L0, LINF };
+  return { simulate, ferment, bubbleStats, capacity, ENZYMES, enzymeEffects, DEFAULTS, OVENS, etaFromPL, bubble0, aw, xEq, psat, crustLab, lab2rgb, L0, LINF };
 });

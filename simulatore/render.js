@@ -26,7 +26,7 @@
     return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
   }
   const fbm = (x, y, s) => (0.5 * vnoise(x, y, s) + 0.25 * vnoise(2 * x, 2 * y, s + 1) + 0.125 * vnoise(4 * x, 4 * y, s + 2)) / 0.875;
-  const W = { d: 0, dx: 0, dy: 0, r: 0 };
+  const W = { d: 0, dx: 0, dy: 0, r: 0, z: 0 };
   function worley(x, y, s) {
     const ix = Math.floor(x), iy = Math.floor(y);
     let best = 1e9;
@@ -34,7 +34,7 @@
       const cx = ix + i, cy = iy + j;
       const dx = x - (cx + hash(cx, cy, s)), dy = y - (cy + hash(cx, cy, s + 7));
       const d = dx * dx + dy * dy;
-      if (d < best) { best = d; W.dx = dx; W.dy = dy; W.r = hash(cx, cy, s + 13); }
+      if (d < best) { best = d; W.dx = dx; W.dy = dy; W.r = hash(cx, cy, s + 13); W.z = hash(cx, cy, s + 17); }
     }
     W.d = Math.sqrt(best);
     return W;
@@ -174,6 +174,50 @@
     return b;
   }
 
+  // ---- strati di alveoli dalla distribuzione simulata -----------------------
+  // Le bolle visibili sono divise in tre strati per volume (piccole, medie, grandi).
+  // Ogni strato è un rumore cellulare con una bolla per cella: la spaziatura è scelta perché
+  // la frazione d'area in sezione eguagli la frazione di volume (principio di Delesse), e il
+  // raggio di taglio è r·√(1−z²), come per sfere tagliate da un piano a quota casuale.
+  const layerCache = new WeakMap();
+  function poreLayers(sim, ppm) {
+    const key = Math.round(ppm);
+    let c = layerCache.get(sim);
+    if (c && c.key === key) return c.layers;
+    const bub = sim.bub;
+    if (!bub) return null;
+    const por = Math.min(0.85, Math.max(0.4, sim.summary.porosity));
+    const dmin = Math.max(0.3e-3, 2.2 / ppm);
+    const all = Array.from(bub.diam).sort((a, b) => a - b);
+    let vt = 0; for (const d of all) vt += d * d * d;
+    const vis = all.filter(d => d >= dmin);
+    let vv = 0; for (const d of vis) vv += d * d * d;
+    const fracVis = vt ? vv / vt : 0;
+    const layers = [];
+    if (vis.length) {
+      const cuts = [0];
+      let acc = 0, next = 1 / 3;
+      for (let i = 0; i < vis.length; i++) { acc += vis[i] ** 3 / vv; if (acc >= next && cuts.length < 3) { cuts.push(i + 1); next += 1 / 3; } }
+      cuts.push(vis.length);
+      for (let L = 0; L < cuts.length - 1; L++) {
+        const part = vis.slice(cuts[L], cuts[L + 1]);
+        if (!part.length) continue;
+        let vf = 0, r2 = 0;
+        for (const d of part) { vf += d * d * d; r2 += d * d / 4; }
+        vf /= vt; r2 /= part.length;
+        const AF = 0.8 * por * vf;
+        const sp = Math.sqrt(Math.PI * (2 / 3) * r2 / Math.max(1e-4, AF));
+        const tab = new Float32Array(64);
+        for (let k = 0; k < 64; k++) tab[k] = part[Math.min(part.length - 1, Math.floor((k + 0.5) / 64 * part.length))] / 2;
+        layers.push({ sp, tab, seed: 11 + 17 * L, warp: 0.35 + 0.25 * L });
+      }
+    }
+    layers.reverse();      // prima le grandi
+    layers.fracVis = fracVis;
+    layerCache.set(sim, { key, layers });
+    return layers;
+  }
+
   // ---- sezione --------------------------------------------------------------
   function drawSection(ctx, box, sim, s, scale, q) {
     const N = sim.N, R = s.faces[N], R0 = sim.params.R0;
@@ -186,6 +230,9 @@
     const grow = R / R0;              // espansione: coordinate materiali
     const hyd = sim.params.hydration;
     const cell = sim.bubble0 * 2.1;   // spaziatura delle bolle (coordinate materiali)
+    const layers = poreLayers(sim, scale);
+    const growF = sim.snaps[sim.snaps.length - 1].faces[N] / R0;
+    const cbGc = sim.bub ? Math.cbrt(sim.bub.Gc) : 1;
     const g = shapeOf(sim);
     const cx = w / 2;
     let cy, Dmax = 1, Wh = 0;
@@ -214,22 +261,29 @@
         // alveoli
         const pf = lut.pore[k];
         let shade = 1;
-        if (pf > 0.02) {
-          const mx = x / grow / cell, my = y / grow / cell * 1.25;
-          const wx = mx + 0.6 * (vnoise(mx * 0.7, my * 0.7, 3) - 0.5), wy = my + 0.6 * (vnoise(mx * 0.7, my * 0.7, 9) - 0.5);
-          const P = worley(wx, wy, 11);
-          const big = vnoise(mx * 0.35, my * 0.35, 21);
-          const local = clamp(lut.gas[k] / grow, 0.6, 1.8);   // espansione locale del gas rispetto a quella media
-          const rad = (0.14 + 0.3 * P.r * P.r + 0.22 * (1 + 2 * Math.max(0, hyd - 0.6)) * big * big) * pf * local;
-          if (P.d < rad) {
-            const t = P.dy / rad;                 // luce dall'alto: parete inferiore più chiara
-            shade = 0.5 + 0.22 * clamp(-t, -1, 1) + 0.12 * (P.d / rad);
-          } else {
-            shade = 1 - 0.13 * (1 - sstep(rad, rad * 1.45, P.d));
+        if (pf > 0.02 && layers) {
+          // coordinate materiali (in metri della mollica finale) e scala locale del gas
+          const local = lut.gas[k] / cbGc;
+          const ux = x / grow * growF, uy = y / grow * growF / 1.2;
+          let best = 1e9, bestRad = 0, bdy = 0;
+          for (const Lr of layers) {
+            const mx = ux / Lr.sp, my = uy / Lr.sp;
+            const wa = Lr.warp;
+            const wx = mx + wa * (vnoise(mx * 0.8, my * 0.8, Lr.seed + 3) - 0.5), wy = my + wa * (vnoise(mx * 0.8, my * 0.8, Lr.seed + 9) - 0.5);
+            const P = worley(wx, wy, Lr.seed);
+            const rad = Lr.tab[Math.min(63, Math.floor(P.r * 64))] * Math.sqrt(1 - P.z * P.z) / Lr.sp * local * pf;
+            const rel = P.d / Math.max(1e-6, rad);
+            if (rel < best) { best = rel; bestRad = rad; bdy = P.dy / Math.max(1e-6, rad); }
+            if (rel < 1) break;
           }
-          // seconda scala: microalveoli
-          const Q = worley(wx * 2.7, wy * 2.7, 29);
-          if (Q.d < 0.22 * pf * Q.r) shade *= 0.8;
+          if (best < 1) shade = 0.5 + 0.22 * clamp(-bdy, -1, 1) + 0.12 * best;    // luce dall'alto
+          else shade = 1 - 0.14 * (1 - sstep(1, 1.4, best));
+        } else if (pf > 0.02) {
+          const mx = x / grow / cell, my = y / grow / cell * 1.25;
+          const P = worley(mx, my, 11);
+          const rad = (0.14 + 0.3 * P.r * P.r) * pf * clamp(lut.gas[k] / grow, 0.6, 1.8);
+          if (P.d < rad) shade = 0.5 + 0.22 * clamp(-P.dy / rad, -1, 1) + 0.12 * (P.d / rad);
+          else shade = 1 - 0.13 * (1 - sstep(rad, rad * 1.45, P.d));
         }
         const grain = 0.96 + 0.08 * fbm(x * 900, y * 900, 4);
         shade *= grain * (1 - 0.1 * lut.dry[k]);

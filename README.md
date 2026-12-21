@@ -41,11 +41,25 @@ Il pane è un mezzo poroso igroscopico in 1D con simmetria piana (focaccia), cil
   - produzione di CO₂ con il modello a temperature cardinali (Rosso et al. 1993);
   - imbrunimento L* di primo ordine con legge di Arrhenius, frenato ad `aw` alta (Zanoni et al. 1995; Purlis & Salvadori 2009).
 - **Espansione**: legge dei gas su CO₂ e vapore. Ogni strato si ferma quando l'amido gelatinizza; tutto il pane si ferma quando una crosta rigida di 3 mm lo blocca. La frazione della spinta dei gas che diventa volume si ricava dal rapporto **P/L** dell'alveografo con una relazione empirica (`etaFromPL`). Cresce quando P/L scende, fino a circa 0,3; sotto, la maglia è debole e trattiene meno gas.
-- **Alveoli**: il diametro medio parte dal valore dopo la lievitazione (`bubble0`) e cresce con la radice cubica dell'espansione del gas calcolata in ogni strato. Il valore di partenza dipende dal gas portato dalla lievitazione (densità) e, con un fattore empirico, dall'idratazione.
+  La spinta dipende anche dalla forza **W** e dalla riserva di espansione rimasta dopo la lievitazione.
+
+### Lievitazione e prefermenti (`ferment`)
+
+Simulata a passi di 2 minuti prima dell'infornata. I lieviti consumano gli zuccheri liberi e quelli liberati dall'amilasi; la CO₂ prima si scioglie nell'acqua, poi gonfia le bolle. La velocità dipende da lievito, temperatura (temperature cardinali) e idratazione. Il volume massimo che la maglia trattiene dipende da W e dall'idratazione, con un calo oltre l'assorbimento della farina; oltre il massimo il gas sfugge e l'impasto cede. Alla formatura si perde il 70 % del gas. L'appretto può essere calcolato (si inforna al 75 % della capacità).
+
+Biga e poolish maturano a parte, con lievito, acqua, tempo e temperatura propri. Portano lieviti moltiplicati, zuccheri residui, acidità (maglia un po' più tenace) e proteolisi (più estensibile): W e P/L effettivi cambiano di conseguenza.
+
+### Alveoli: popolazione di bolle
+
+Il modello segue 3000 bolle (Monte Carlo), partendo da una log-normale di nuclei d'aria (mediana 80 µm). Il gas va alle bolle in proporzione al raggio e all'apporto locale di CO₂, meno la sovrapressione di Laplace. Le bolle si fondono quando la frazione di gas supera il 50 %: più spesso con molta acqua, proteolisi e farina debole, e le bolle grandi, con più superficie, si fondono di più. Ne nasce una distribuzione con una coda di alveoli grandi. La formatura spezza le bolle più grosse; in forno le bolle si espandono come il gas della mollica e si fondono ancora fino al blocco della crosta. Il simulatore riporta D10/D50/D90 in numero e Dv50/Dv90 in volume. La sezione disegnata usa il principio di Delesse (frazione di area = frazione di volume) e il diametro apparente delle sfere tagliate a caso.
+
+### Enzimi, acrilammide, raffermamento
+
+Gli enzimi (amilasi fungina, batterica, amiloglucosidasi, maltogenica, xilanasi, cellulasi, glucosio ossidasi, transglutaminasi, fosfolipasi, lipasi, asparaginasi, proteasi) agiscono come moltiplicatori sui meccanismi del modello, a dose tipica e senza dosaggi. L'acrilammide è un indice relativo (100 = pagnotta di riferimento) con cinetica di Arrhenius nella crosta; il raffermamento segue una legge di Avrami a 20 °C. Questi effetti sono stime basate sul meccanismo, da tarare con prove.
 
 Con i valori predefiniti, una pagnotta di 6 cm di raggio a 230 °C arriva a 96 °C al cuore in circa 30 minuti. Perde circa il 9–10 % del peso e cresce del 25–30 %. La soluzione è convergente rispetto al passo temporale e al numero di celle.
 
-**Limiti.** Il modello è 1D: non distingue la base appoggiata alla pietra dalla calotta. Non calcola la pressione del gas nei pori. I parametri dell'imbrunimento, dell'espansione e della permeabilità al vapore sono calibrati su valori tipici, non misurati su un impasto specifico.
+**Limiti.** Lievitazione, fusione delle bolle, enzimi e raffermamento usano costanti stimate, non misurate. Il modello è 1D: non distingue la base appoggiata alla pietra dalla calotta. Non calcola la pressione del gas nei pori. I parametri dell'imbrunimento, dell'espansione e della permeabilità al vapore sono calibrati su valori tipici, non misurati su un impasto specifico.
 
 ## Fonti
 
@@ -57,6 +71,8 @@ Con i valori predefiniti, una pagnotta di 6 cm di raggio a 230 °C arriva a 96 �
 - Purlis & Salvadori (2009), *Bread baking as a moving boundary problem*, J. Food Eng. 91; *Modelling the browning of bread during baking*, Food Res. Int. 42.
 - Zhang & Datta (2006), *Mathematical modeling of bread baking process*, J. Food Eng. 75.
 - Zanoni, Peri & Pierucci (1993), J. Food Eng. 19; Zanoni, Peri & Bruno (1995), LWT 28.
+- Chiotellis & Campbell (2003), *Proving of bread dough I e II*, Food Bioprod. Process. 81; Shah et al. (1998), Food Bioprod. Process. 76.
+- van Vliet (2008), J. Cereal Sci. 48; Goesaert et al. (2005), Trends Food Sci. Technol. 16.
 - Thorvaldsson & Janestad (1999), J. Food Eng. 40; Broyart et al. (1998), J. Food Eng. 35; Rosso et al. (1993), J. Theor. Biol. 162.
 
 Gli abbinamenti fra i link ScienceDirect e i titoli sono dedotti dagli identificativi, perché le pagine non erano raggiungibili da questo ambiente.
