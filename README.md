@@ -16,7 +16,7 @@ Poi visita http://localhost:8000. Per i test del modello (Node 18 o successivo):
 cd simulatore && node --test test/model.test.js
 ```
 
-Per avere tutto in un solo file HTML da condividere (script incorporati):
+`index.html` contiene tutto il codice in un solo file: alcune anteprime, come quella dei file nell'app di Claude, bloccano gli script caricati da file separati. Si modificano `sorgente.html`, `model.js`, `render.js` e `app.js`, poi si rigenera la pagina:
 
 ```bash
 cd simulatore && python3 unico.py
@@ -29,8 +29,9 @@ cd simulatore && python3 unico.py
 | `simulatore/model.js` | Modello fisico e solutore numerico (funziona nel browser e in Node) |
 | `simulatore/render.js` | Rendering procedurale di forno, pane e sezione su canvas |
 | `simulatore/app.js` | Interfaccia: controlli, riproduzione, grafici SVG, tabella |
-| `simulatore/index.html` | Pagina e spiegazione del modello |
-| `simulatore/unico.py` | Crea `simulatore-unico.html`, la stessa pagina in un solo file |
+| `simulatore/sorgente.html` | Pagina e spiegazione del modello, con gli script come file separati |
+| `simulatore/index.html` | La pagina completa in un solo file, generata da `unico.py` |
+| `simulatore/unico.py` | Rigenera `index.html` da `sorgente.html` e dai file `.js` |
 | `simulatore/test/model.test.js` | Test di plausibilità fisica e di bilancio di massa |
 
 ## Il modello

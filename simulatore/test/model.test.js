@@ -125,3 +125,11 @@ test('enzimi: asparaginasi riduce l\'acrilammide, maltogenica rallenta il raffer
   const gox = F({ enzymes: ['glucosioOssidasi'] }), pro = F({ enzymes: ['proteasi'] });
   assert.ok(gox.Weff > F({}).Weff && pro.Weff < F({}).Weff);
 });
+
+test('index.html contiene il codice aggiornato (rigenerarlo con python3 unico.py)', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const dir = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  assert.ok(!/<script src=/.test(html), 'index.html non deve caricare file .js separati');
+  for (const f of ['model.js', 'render.js', 'app.js']) assert.ok(html.includes(fs.readFileSync(path.join(dir, f), 'utf8')), `${f} non è aggiornato in index.html`);
+});
