@@ -133,3 +133,11 @@ test('index.html contiene il codice aggiornato (rigenerarlo con python3 unico.py
   assert.ok(!/<script src=/.test(html), 'index.html non deve caricare file .js separati');
   for (const f of ['model.js', 'render.js', 'app.js']) assert.ok(html.includes(fs.readFileSync(path.join(dir, f), 'utf8')), `${f} non è aggiornato in index.html`);
 });
+
+test('acido ascorbico: maglia più forte, più volume e mollica più fine', () => {
+  const o = { R0: 0.05, tEnd: 30 * 60 };
+  const base = M.simulate(o), asc = M.simulate(Object.assign({ enzymes: ['acidoAscorbico'] }, o));
+  assert.ok(asc.fer.Weff > base.fer.Weff && asc.fer.PLeff > base.fer.PLeff);
+  assert.ok(asc.summary.volRatio >= base.summary.volRatio);
+  assert.ok(asc.summary.alveoloMm < base.summary.alveoloMm);
+});

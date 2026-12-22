@@ -63,7 +63,7 @@ Il modello segue 3000 bolle (Monte Carlo), partendo da una log-normale di nuclei
 
 ### Enzimi, acrilammide, raffermamento
 
-Gli enzimi (amilasi fungina, batterica, amiloglucosidasi, maltogenica, xilanasi, cellulasi, glucosio ossidasi, transglutaminasi, fosfolipasi, lipasi, asparaginasi, proteasi) agiscono come moltiplicatori sui meccanismi del modello, a dose tipica e senza dosaggi. L'acrilammide è un indice relativo (100 = pagnotta di riferimento) con cinetica di Arrhenius nella crosta; il raffermamento segue una legge di Avrami a 20 °C. Questi effetti sono stime basate sul meccanismo, da tarare con prove.
+Gli enzimi e l'acido ascorbico (amilasi fungina, batterica, amiloglucosidasi, maltogenica, xilanasi, cellulasi, glucosio ossidasi, transglutaminasi, fosfolipasi, lipasi, asparaginasi, proteasi) agiscono come moltiplicatori sui meccanismi del modello, a dose tipica e senza dosaggi. L'acrilammide è un indice relativo (100 = pagnotta di riferimento) con cinetica di Arrhenius nella crosta; il raffermamento segue una legge di Avrami a 20 °C. Questi effetti sono stime basate sul meccanismo, da tarare con prove.
 
 Con i valori predefiniti, una pagnotta di 6 cm di raggio a 230 °C arriva a 96 °C al cuore in circa 30 minuti. Perde circa il 9–10 % del peso e cresce del 25–30 %. La soluzione è convergente rispetto al passo temporale e al numero di celle.
 
