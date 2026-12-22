@@ -175,10 +175,11 @@
 
   // ---- grafici ---------------------------------------------------------------
   function ticks(a, b, n) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return [];
     const span = b - a || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
     const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
     const out = [];
-    for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10));
+    for (let v = Math.ceil(a / step) * step, k = 0; v <= b + 1e-9 && k < 40; v += step, k++) out.push(+v.toFixed(10));
     return out;
   }
 
@@ -443,6 +444,7 @@
     g.fillStyle = '#f2e8dc'; g.font = `${Math.round(16 * d)}px system-ui, sans-serif`; g.textAlign = 'center';
     g.fillText('Calcolo della lievitazione e della cottura…', c.width / 2, c.height / 2);
   })();
-  const start = () => setTimeout(() => requestAnimationFrame(() => setTimeout(() => run(false), 0)), 250);
-  if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
+  // Solo un timer: requestAnimationFrame e l'evento load possono non arrivare mai
+  // quando la pagina è in una cornice nascosta (anteprima dell'app).
+  setTimeout(() => { if (!sim) run(false); }, 60);
 }
