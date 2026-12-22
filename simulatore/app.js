@@ -5,6 +5,7 @@
   const nf = (v, d = 0) => Number(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
   const mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
   const KEY = 'pane-sim-v2';
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const NOPREF = { preferment: 'nessuno', prefFrac: 0.3, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
   const BIGA = { preferment: 'biga', prefFrac: 0.5, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
@@ -87,7 +88,19 @@
   }
 
   // ---- simulazione -----------------------------------------------------------
+  // Un errore non deve lasciare la pagina vuota: lo mostriamo al posto del risultato.
+  function fail(e) {
+    console.error(e);
+    $('warn').innerHTML = `<div>Errore nel calcolo: ${esc(e && e.message || e)}. Prova «Ripristina».</div>`;
+    const c = $('scene'), g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#140b08'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#f2e8dc'; g.font = `${Math.round(c.width / 40)}px system-ui, sans-serif`; g.textAlign = 'center';
+    g.fillText('Errore nel calcolo: prova «Ripristina»', c.width / 2, c.height / 2);
+  }
   function run(keepTime) {
+    try { runSim(keepTime); } catch (e) { fail(e); }
+  }
+  function runSim(keepTime) {
     const frac = sim ? idx / (sim.snaps.length - 1) : 1;
     sim = M.simulate(read());
     $('time').max = sim.snaps.length - 1;
@@ -297,6 +310,14 @@
     }));
     chart($('cWL'), Object.assign({}, timeCfg, { band: null, series: [{ name: 'Calo peso', color: css('s1'), y: sn.map(q => q.weightLoss) }], yFmt: v => `${nf(v)} %`, yTip: v => `${nf(v, 1)} %`, yMin: 0 }));
     chart($('cV'), Object.assign({}, timeCfg, { band: null, series: [{ name: 'Volume', color: css('s1'), y: sn.map(q => q.volRatio) }], yFmt: v => `${nf(v, 2)}×`, yTip: v => `${nf(v, 2)}×`, yMin: 1 }));
+    chart($('cL'), Object.assign({}, timeCfg, { band: null, series: [{ name: 'L* crosta', color: css('s1'), y: sn.map(q => q.Lsurf) }], yFmt: v => nf(v), yTip: v => nf(v, 1), yMin: 20, yMax: 80 }));
+  }
+
+  // grafici che non cambiano con il tempo di cottura: si ridisegnano solo a calcolo nuovo
+  let staticFor = null;
+  function staticCharts() {
+    if (staticFor === sim) return;
+    staticFor = sim;
     // lievitazione
     const tl = sim.fer.timeline;
     const Emax = tl.map(q => q.Emax);
@@ -320,7 +341,6 @@
       series: [{ name: 'Durezza', color: css('s2'), y: st.firm }],
       yFmt: v => `${nf(v, 1)}×`, yTip: v => `${nf(v, 2)}× rispetto al pane appena sfornato`, yMin: 1, yMax: 3,
     });
-    chart($('cL'), Object.assign({}, timeCfg, { band: null, series: [{ name: 'L* crosta', color: css('s1'), y: sn.map(q => q.Lsurf) }], yFmt: v => nf(v), yTip: v => nf(v, 1), yMin: 20, yMax: 80 }));
   }
 
   // ---- tabella e CSV -----------------------------------------------------------
@@ -348,7 +368,8 @@
     $('tread').textContent = `${mmss(s.t)} / ${mmss(sim.params.tEnd)}`;
     kpis(s);
     const now = performance.now();
-    if (full || now - lastCharts > 200) { charts(s); lastCharts = now; }
+    if (full || now - lastCharts > 900) { charts(s); lastCharts = now; }
+    if (full) staticCharts();
   }
 
   function frame(ts) {
@@ -365,13 +386,14 @@
   }
   function stop() { playing = false; $('play').textContent = '▶ Cuoci'; $('play').setAttribute('aria-label', 'Avvia la cottura'); }
   $('play').addEventListener('click', () => {
+    if (!sim) return;
     if (playing) { stop(); show(true); return; }
     if (idx >= sim.snaps.length - 1) idx = 0;
     tPlay = sim.snaps[idx].t; lastFrame = 0; playing = true;
     $('play').textContent = '❚❚ Pausa'; $('play').setAttribute('aria-label', 'Metti in pausa');
     requestAnimationFrame(frame);
   });
-  $('time').addEventListener('input', () => { idx = +$('time').value; if (playing) tPlay = sim.snaps[idx].t; show(!playing); });
+  $('time').addEventListener('input', () => { if (!sim) return; idx = +$('time').value; if (playing) tPlay = sim.snaps[idx].t; show(!playing); });
 
   // ---- eventi dei controlli ------------------------------------------------------
   let timer = 0;
@@ -397,20 +419,30 @@
     try { localStorage.removeItem(KEY); } catch (e) { /* nulla */ }
   });
 
-  const ro = new ResizeObserver(() => { if (sim) show(true); });
+  let roT = 0;
+  const ro = new ResizeObserver(() => { clearTimeout(roT); roT = setTimeout(() => { staticFor = null; if (sim) try { show(true); } catch (e) { fail(e); } }, 150); });
   ro.observe($('scene'));
   ro.observe(document.querySelector('.charts'));
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => sim && charts(sim.snaps[idx]));
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { staticFor = null; if (sim) show(true); });
 
   // ---- avvio --------------------------------------------------------------------
-  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   $('enzList').innerHTML = M.ENZYMES.map(z => `<label class="enz"><input type="checkbox" id="enz-${z.id}" value="${z.id}"><b>${esc(z.nome)} · <span style="font-weight:500">${esc(z.gruppo)}</span></b><span>${esc(z.azione)}</span><i>Es. ${esc(z.esempi)}</i></label>`).join('');
   let init = Object.assign({}, ADV, PRESETS.pagnotta);
   try {
     const sv = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (sv && RANGES[sv.shape]) { init = Object.assign(init, sv); presetName = sv.presetName || 'Pane'; }
   } catch (e) { /* nulla */ }
-  apply(init);
+  try { apply(init); } catch (e) { apply(Object.assign({}, ADV, PRESETS.pagnotta)); }
   outputs();
-  run(false);
+  // prima si mostra la pagina, poi si calcola: su un telefono lento il calcolo dura qualche secondo
+  (function loading() {
+    const c = $('scene'), r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.max(2, Math.round(r.width * d)); c.height = Math.max(2, Math.round(r.height * d));
+    const g = c.getContext('2d');
+    g.fillStyle = '#140b08'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#f2e8dc'; g.font = `${Math.round(16 * d)}px system-ui, sans-serif`; g.textAlign = 'center';
+    g.fillText('Calcolo della lievitazione e della cottura…', c.width / 2, c.height / 2);
+  })();
+  const start = () => setTimeout(() => requestAnimationFrame(() => setTimeout(() => run(false), 0)), 250);
+  if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
 }

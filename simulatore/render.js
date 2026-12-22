@@ -449,7 +449,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const s = sim.snaps[idx];
     const base = drawOven(ctx, w, h, s, sim, opt.anim || 0);
-    const q = (opt.fast ? 1 : dpr);
+    const q = opt.fast ? 0.75 : Math.min(dpr, 1.5);
     const Rm = maxR(sim);
     const narrow = w < 560;
     // riquadri: esterno a sinistra, sezione a destra (in colonna sugli schermi stretti)

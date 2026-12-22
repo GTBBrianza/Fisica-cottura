@@ -1,6 +1,6 @@
 # Fisica-cottura
 
-Simulatore fisico della cottura del pane al forno, generato interamente da codice: modello numerico, forno, pane, alveoli della mollica e grafici. Non usa immagini né librerie esterne.
+Simulatore fisico della cottura del pane al forno, generato interamente da codice: modello numerico, forno, pane, alveoli della mollica e grafici. Non usa immagini, caratteri scaricati né librerie esterne: tutto è disegnato dal codice con i caratteri di sistema.
 
 ## Avvio
 
