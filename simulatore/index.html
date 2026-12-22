@@ -26,6 +26,36 @@
     window.__mark('riserva ' + when + (window.__boot ? '' : ' senza avvio'));
     if (window.__boot) try { window.__boot(); } catch (e) { report(e.message || String(e), 'avvio di riserva'); }
   }
+  // un filtro (estensione, antivirus, regole di sicurezza) può impedire l'esecuzione dei blocchi di codice
+  document.addEventListener('securitypolicyviolation', function (e) {
+    window.__mark('bloccato da regola di sicurezza ' + e.violatedDirective + ' ' + String(e.blockedURI || '').slice(0, 40) + ' ' + String(e.sample || '').slice(0, 30));
+  });
+  function scriptsInfo() {
+    var out = [];
+    for (var i = 0; i < document.scripts.length; i++) {
+      var s = document.scripts[i];
+      if (!s.getAttribute('data-code') && !/(model|render|app)\.js/.test(s.src || '')) continue;
+      out.push((s.getAttribute('data-code') || s.src.split('/').pop()) + ':' + (s.type || 'js') + ':' + (s.src ? 'file' : s.text.length));
+    }
+    return out.join(' ');
+  }
+  // se il codice non è stato eseguito, si riprova copiandolo in blocchi nuovi
+  function retry() {
+    if (window.BreadModel && window.BreadRender && window.__boot) return;
+    window.__mark('script: ' + (scriptsInfo() || 'nessuno trovato'));
+    var list = [];
+    for (var i = 0; i < document.scripts.length; i++) {
+      var s = document.scripts[i];
+      if (s.getAttribute('data-code') || /(model|render|app)\.js/.test(s.src || '')) list.push(s);
+    }
+    list.forEach(function (s) {
+      var n = document.createElement('script');
+      if (s.src) { n.src = s.src.replace(/\?.*$/, '') + '?r=' + Date.now(); n.async = false; } else n.text = s.text;
+      document.body.appendChild(n);
+    });
+    window.__mark('rieseguito: modello ' + typeof window.BreadModel + ', avvio ' + typeof window.__boot);
+  }
+  window.addEventListener('load', function () { setTimeout(retry, 300); });
   setTimeout(function () { kick('1,5 s'); }, 1500);
   setTimeout(function () { kick('4 s'); }, 4000);
   setTimeout(function () {
@@ -373,11 +403,11 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
 </section>
 <footer class="wrap">Tutto è generato dal codice: modello numerico, forno, pane, alveoli e grafici. Nessuna immagine esterna.</footer>
 
-<script src="model.js?v=8"></script>
+<script src="model.js?v=9"></script>
 <script>__mark("modello " + typeof BreadModel)</script>
-<script src="render.js?v=8"></script>
+<script src="render.js?v=9"></script>
 <script>__mark("disegno " + typeof BreadRender)</script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 <script>__mark("interfaccia caricata")</script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
