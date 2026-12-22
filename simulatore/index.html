@@ -8,7 +8,10 @@
 <script>
 // Se qualcosa si rompe, lo si dice nella pagina invece di lasciarla ferma.
 (function () {
-  var shown = false;
+  var shown = false, t0 = Date.now();
+  window.__diag = [];
+  window.__mark = function (s) { window.__diag.push(s + '@' + (Date.now() - t0)); };
+  window.__mark('head');
   function report(msg, where) {
     if (shown) return; shown = true;
     var f = document.getElementById('finding');
@@ -17,7 +20,24 @@
   }
   window.addEventListener('error', function (e) { report(e.message || 'errore', (String(e.filename || '').split('/').pop() || 'pagina') + ':' + (e.lineno || 0)); });
   window.addEventListener('unhandledrejection', function (e) { report(String(e.reason && e.reason.message || e.reason)); });
-  setTimeout(function () { var f = document.getElementById('finding'); if (f && window.__stage !== 'pronto' && !/^Il simulatore/.test(f.textContent)) report('il calcolo non è terminato dopo 20 secondi, fase: ' + (window.__stage || 'non iniziata') + '; dispositivo: ' + String(navigator.userAgent || '').slice(0, 160)); }, 20000);
+  // avvio di riserva: se il calcolo non è partito, lo si avvia da qui
+  function kick(when) {
+    if (window.__stage) return;
+    window.__mark('riserva ' + when + (window.__boot ? '' : ' senza avvio'));
+    if (window.__boot) try { window.__boot(); } catch (e) { report(e.message || String(e), 'avvio di riserva'); }
+  }
+  setTimeout(function () { kick('1,5 s'); }, 1500);
+  setTimeout(function () { kick('4 s'); }, 4000);
+  setTimeout(function () {
+    var f = document.getElementById('finding');
+    if (f && window.__stage !== 'pronto' && !/^Il simulatore/.test(f.textContent)) {
+      var hot = !!(window.claude && window.claude.hot);
+      report('il calcolo non è terminato dopo 20 secondi, fase: ' + (window.__stage || 'non iniziata') +
+        '; passi: ' + window.__diag.join(', ') + '; documento: ' + document.readyState + '/' + document.visibilityState +
+        '; modello: ' + typeof window.BreadModel + ', disegno: ' + typeof window.BreadRender + ', ripristino: ' + hot +
+        '; dispositivo: ' + String(navigator.userAgent || '').slice(0, 140));
+    }
+  }, 20000);
 })();
 </script>
 <style>
@@ -353,9 +373,12 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
 </section>
 <footer class="wrap">Tutto è generato dal codice: modello numerico, forno, pane, alveoli e grafici. Nessuna immagine esterna.</footer>
 
-<script src="model.js?v=7"></script>
-<script src="render.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="model.js?v=8"></script>
+<script>__mark("modello " + typeof BreadModel)</script>
+<script src="render.js?v=8"></script>
+<script>__mark("disegno " + typeof BreadRender)</script>
+<script src="app.js?v=8"></script>
+<script>__mark("interfaccia caricata")</script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

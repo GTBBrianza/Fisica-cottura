@@ -1,5 +1,7 @@
 /* Interfaccia del simulatore: controlli, riproduzione, grafici SVG, tabella. */
 {
+  const mark = s => { try { window.__mark && window.__mark(s); } catch (e) { /* nulla */ } };
+  mark('interfaccia inizio');
   const M = window.BreadModel, Rn = window.BreadRender;
   const $ = id => document.getElementById(id);
   const nf = (v, d = 0) => Number(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -114,7 +116,11 @@
   }
   // Primo avvio a tappe: lievitazione, cottura, disegno. Fra una tappa e l'altra la pagina
   // si aggiorna, così si vede dove si ferma, se si ferma.
+  let booted = false;
   function boot() {
+    if (booted) return;
+    booted = true;
+    mark('avvio');
     let P, fer;
     const step = (name, msg, fn, next) => {
       setStage(name);
@@ -478,5 +484,7 @@
   })();
   // Solo un timer: requestAnimationFrame e l'evento load possono non arrivare mai
   // quando la pagina è in una cornice nascosta (anteprima dell'app).
-  setTimeout(() => { if (!sim) boot(); }, 60);
+  window.__boot = () => { if (!sim) boot(); };
+  mark('timer');
+  setTimeout(() => { mark('timer scattato'); if (!sim) boot(); }, 60);
 }
