@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulatore di cottura del pane</title>
 <meta name="claude:search" content="Simulatore fisico della cottura del pane al forno: scegli forma, dimensione, temperatura, tipo di forno, vapore e idratazione e guarda il pane cuocere. Un forno disegnato interamente da codice mostra l'esterno e la sezione del pane, con alveoli e crosta che si colorano secondo il modello. Grafici di temperatura, umidità, calo peso, volume e colore spiegano trasferimento di calore e di massa, gelatinizzazione e reazione di Maillard.">
+<script>
+// Se qualcosa si rompe, lo si dice nella pagina invece di lasciarla ferma.
+(function () {
+  var shown = false;
+  function report(msg, where) {
+    if (shown) return; shown = true;
+    var f = document.getElementById('finding');
+    var t = 'Il simulatore non è partito: ' + msg + (where ? ' (' + where + ')' : '') + '. Ricarica la pagina; se resta così, copia questo messaggio.';
+    if (f) f.textContent = t; else document.addEventListener('DOMContentLoaded', function () { var g = document.getElementById('finding'); if (g) g.textContent = t; });
+  }
+  window.addEventListener('error', function (e) { report(e.message || 'errore', (String(e.filename || '').split('/').pop() || 'pagina') + ':' + (e.lineno || 0)); });
+  window.addEventListener('unhandledrejection', function (e) { report(String(e.reason && e.reason.message || e.reason)); });
+  setTimeout(function () { var f = document.getElementById('finding'); if (f && /^Calcolo in corso/.test(f.textContent)) report('il calcolo non è iniziato dopo 20 secondi'); }, 20000);
+})();
+</script>
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#fbf9f6,#17110d);--ink:light-dark(#2a1d15,#f2e8dc);--ink2:light-dark(#6e5a4c,#b9a796);
@@ -338,9 +353,9 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
 </section>
 <footer class="wrap">Tutto è generato dal codice: modello numerico, forno, pane, alveoli e grafici. Nessuna immagine esterna.</footer>
 
-<script src="model.js"></script>
-<script src="render.js"></script>
-<script src="app.js"></script>
+<script src="model.js?v=6"></script>
+<script src="render.js?v=6"></script>
+<script src="app.js?v=6"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

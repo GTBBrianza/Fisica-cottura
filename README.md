@@ -16,6 +16,12 @@ Poi visita http://localhost:8000. Per i test del modello (Node 18 o successivo):
 cd simulatore && node --test test/model.test.js
 ```
 
+Per avere tutto in un solo file HTML da condividere (script incorporati):
+
+```bash
+cd simulatore && python3 unico.py
+```
+
 ## Struttura
 
 | File | Contenuto |
@@ -24,6 +30,7 @@ cd simulatore && node --test test/model.test.js
 | `simulatore/render.js` | Rendering procedurale di forno, pane e sezione su canvas |
 | `simulatore/app.js` | Interfaccia: controlli, riproduzione, grafici SVG, tabella |
 | `simulatore/index.html` | Pagina e spiegazione del modello |
+| `simulatore/unico.py` | Crea `simulatore-unico.html`, la stessa pagina in un solo file |
 | `simulatore/test/model.test.js` | Test di plausibilità fisica e di bilancio di massa |
 
 ## Il modello
