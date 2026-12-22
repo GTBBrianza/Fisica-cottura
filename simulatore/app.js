@@ -89,20 +89,51 @@
 
   // ---- simulazione -----------------------------------------------------------
   // Un errore non deve lasciare la pagina vuota: lo mostriamo al posto del risultato.
-  function fail(e) {
-    console.error(e);
-    $('warn').innerHTML = `<div>Errore nel calcolo: ${esc(e && e.message || e)}. Prova «Ripristina».</div>`;
+  let stage = 'avvio';
+  const setStage = s => { stage = s; window.__stage = s; };
+  function canvasMsg(t) {
     const c = $('scene'), g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#140b08'; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = '#f2e8dc'; g.font = `${Math.round(c.width / 40)}px system-ui, sans-serif`; g.textAlign = 'center';
-    g.fillText('Errore nel calcolo: prova «Ripristina»', c.width / 2, c.height / 2);
+    g.fillStyle = '#f2e8dc'; g.font = `${Math.max(12, Math.round(c.width / 45))}px system-ui, sans-serif`; g.textAlign = 'center';
+    g.fillText(t, c.width / 2, c.height / 2);
+  }
+  // Un errore non deve lasciare la pagina ferma: lo mostriamo in alto, con dove è successo.
+  function fail(e) {
+    try { console.error(e); } catch (x) { /* nulla */ }
+    const msg = String(e && e.message || e);
+    const at = String(e && e.stack || '').split('\n').map(l => l.trim()).filter(l => /\d+:\d+/.test(l))[0] || '';
+    const where = at.replace(/https?:\/\/[^\s)]*\//g, '').slice(0, 120);
+    const ua = (navigator.userAgent || '').replace(/\s+/g, ' ').slice(0, 160);
+    const txt = `Il simulatore si è fermato durante: ${stage}. Errore: ${msg}${where ? ' [' + where + ']' : ''}. Dispositivo: ${ua}`;
+    try { $('finding').textContent = txt; } catch (x) { /* nulla */ }
+    try { $('warn').innerHTML = `<div>${esc(txt)}</div>`; } catch (x) { /* nulla */ }
+    try { canvasMsg('Errore nel calcolo: il messaggio è sopra'); } catch (x) { /* nulla */ }
   }
   function run(keepTime) {
-    try { runSim(keepTime); } catch (e) { fail(e); }
+    try { setStage('calcolo'); runSim(keepTime); setStage('pronto'); } catch (e) { fail(e); }
+  }
+  // Primo avvio a tappe: lievitazione, cottura, disegno. Fra una tappa e l'altra la pagina
+  // si aggiorna, così si vede dove si ferma, se si ferma.
+  function boot() {
+    let P, fer;
+    const step = (name, msg, fn, next) => {
+      setStage(name);
+      try { $('finding').textContent = msg; canvasMsg(msg); } catch (x) { /* nulla */ }
+      setTimeout(() => { try { fn(); if (next) next(); } catch (e) { fail(e); } }, 30);
+    };
+    step('lettura dei controlli', 'Lettura dei controlli…', () => { P = read(); },
+      () => step('lievitazione', 'Calcolo della lievitazione…', () => { fer = M.ferment(Object.assign({}, M.DEFAULTS, P)); },
+        () => step('cottura', 'Calcolo della cottura…', () => { sim = M.simulate(Object.assign({ _fer: fer }, P)); },
+          () => step('disegno', 'Disegno del pane…', () => { after(false); setStage('pronto'); }))));
   }
   function runSim(keepTime) {
-    const frac = sim ? idx / (sim.snaps.length - 1) : 1;
+    lastFrac = sim ? idx / (sim.snaps.length - 1) : 1;
     sim = M.simulate(read());
+    after(keepTime);
+  }
+  let lastFrac = 1;
+  function after(keepTime) {
+    const frac = lastFrac;
     $('time').max = sim.snaps.length - 1;
     idx = keepTime ? Math.round(frac * (sim.snaps.length - 1)) : sim.snaps.length - 1;
     $('time').value = idx;
@@ -111,6 +142,7 @@
     table();
     show(true);
   }
+
 
   // ---- lievitazione ------------------------------------------------------------
   function fermUI() {
@@ -446,5 +478,5 @@
   })();
   // Solo un timer: requestAnimationFrame e l'evento load possono non arrivare mai
   // quando la pagina è in una cornice nascosta (anteprima dell'app).
-  setTimeout(() => { if (!sim) run(false); }, 60);
+  setTimeout(() => { if (!sim) boot(); }, 60);
 }

@@ -433,7 +433,9 @@
     const cw = ctx.canvas.clientWidth, nb = Math.min(Math.max(4, bx), cw - m - 20);
     x += nb - bx; bx = nb;
     ctx.fillStyle = 'rgba(14,8,6,0.72)';
-    ctx.beginPath(); ctx.roundRect(bx, y - size * 0.9, m + 16, size * 1.8, 6); ctx.fill();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, y - size * 0.9, m + 16, size * 1.8, 6); else ctx.rect(bx, y - size * 0.9, m + 16, size * 1.8);
+    ctx.fill();
     ctx.fillStyle = color || '#fff';
     ctx.fillText(text, x, y);
   }

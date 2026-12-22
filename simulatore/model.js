@@ -520,7 +520,7 @@
     const p = Object.assign({}, DEFAULTS, opts || {});
     let fer = null;
     if (p.ferment) {
-      fer = ferment(p);
+      fer = (opts && opts._fer) || ferment(p);
       p.density = fer.density;
       p.T0 = p.Tferm;
       if (opts.eta == null) p.eta = fer.eta;
