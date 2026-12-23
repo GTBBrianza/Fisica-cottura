@@ -152,7 +152,7 @@
   // ---- forni e preset -----------------------------------------------------
   const OVENS = {
     statico: { nome: "Statico elettrico", h: 15, dWall: 5, eps: 0.85 },
-    ventilato: { nome: 'Ventilato', h: 32, dWall: 0, eps: 0.85 },
+    ventilato: { nome: 'Ventilato', h: 65, dWall: 0, eps: 0.85 },   // h tarato: 25 % del calore per irraggiamento (20–30 %, Zeelandia/AMF 2023)
     refrattario: { nome: "Refrattario / a legna", h: 9, dWall: 30, eps: 0.9 },
   };
 
@@ -201,7 +201,7 @@
     co2Rate: 4e-4, co2Tmin: 2, co2Topt: 38, co2Tmax: 52,
     desorb: 0.2,                         // gas extra da CO2 che si libera dalla fase liquida
     brownA: 3.2e6, brownEa: 90e3,        // imbrunimento (Arrhenius)
-    brownAw: 0.8,                        // aw sopra cui l'imbrunimento rallenta
+    brownAw: 0.6,                        // aw sopra cui l'imbrunimento si ferma (Purlis & Salvadori 2009)
     lockMm: 3.0,                         // spessore crosta rigida che blocca l'espansione
     flourMoisture: 0.14,
   };
@@ -302,15 +302,17 @@
     target: 0.75,       // appretto "al punto giusto": 75 % della capacità di espansione
   };
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  const sstepM = (a, b, x) => { const t = clampN((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const q10 = (T, Tref, Q) => Math.pow(Q, (T - Tref) / 10);
   const fq = h => clampN(0.55 + 0.65 * (h - 0.45) / 0.55, 0.5, 1.3);
   // Produzione di gas dei lieviti rispetto a 27 °C. Fino all'ottimo: legge di Arrhenius con
   // Ea = 78,5 kJ/mol (formazione di etanolo, e quindi di CO2 in rapporto 1:1, di S. cerevisiae:
   // Effects of temperature on microbial ethanol production I, TU München); ottimo in impasto a 40 °C
-  // (Chiotellis & Campbell 2003). Sopra l'ottimo il calo segue la curva CTMI fino a 52 °C (stima).
-  const EA_GAS = 78.5e3, T_GAS_OPT = 40;
+  // (Chiotellis & Campbell 2003). Sopra l'ottimo la produzione cala fino a zero a 50 °C, dove i lieviti
+  // muoiono (45–50 °C, Zeelandia/AMF 2023, formazione sul processo di cottura); forma del calo: CTMI.
+  const EA_GAS = 78.5e3, T_GAS_OPT = 40, T_GAS_MAX = 50;
   const arrG = T => Math.exp(-EA_GAS / RG * (1 / (T + K0) - 1 / (27 + K0)));
-  const fQ = T => T <= T_GAS_OPT ? arrG(T) : arrG(T_GAS_OPT) * ctmi(T, 2, T_GAS_OPT, 52) / ctmi(T_GAS_OPT, 2, T_GAS_OPT, 52);
+  const fQ = T => T <= T_GAS_OPT ? arrG(T) : arrG(T_GAS_OPT) * ctmi(T, 2, T_GAS_OPT, T_GAS_MAX) / ctmi(T_GAS_OPT, 2, T_GAS_OPT, T_GAS_MAX);
 
   // generatore pseudo-casuale riproducibile
   function rng(seed) {
@@ -579,6 +581,8 @@
       eta: clampN(etaFromPL(PL) * Math.pow(W / 250, 0.3) * resF * enz.eta, 0.05, 0.85),
       // produzione relativa di CO2 in forno all'ottimo (1/s), rispetto al gas presente
       co2Rate: FERM.qRef * fQ(38) * fq(p.hydration) / fq(0.65) * st.Y * Sm / Vgas / 3600,
+      // CO2 sciolta nell'acqua dell'impasto, rispetto al gas nelle bolle: in forno si libera (legge di Henry)
+      dissolvedRel: Cd / Vgas,
       sugarF: (0.5 + st.S / (st.S + 8)) / (0.5 + 15 / 23) * enz.brown,
       bubbles: Float64Array.from(B.v, x => Math.cbrt(6 * x / Math.PI)),
       B,
@@ -879,12 +883,14 @@
         gel[i] = 1 - (1 - gel[i]) * Math.exp(-kg * dt);
         // lieviti: morte termica (valore D, z) e produzione di CO2
         const D = p.yeastD55 * Math.pow(10, (55 - Tc) / p.yeastZ);
-        const prod = p.co2Rate * ctmi(Tc, p.co2Tmin, p.co2Topt, p.co2Tmax) * yv[i];
+        const prod = p.co2Rate * fQ(Tc) / fQ(38) * yv[i];   // stessa curva della lievitazione
         nG[i] += prod * dt;
         yv[i] *= Math.exp(-Math.LN10 / D * dt);
         // imbrunimento
         const a = aw(X[i]);
-        const fa = 1 / (1 + Math.exp((a - p.brownAw) / 0.04));
+        // l'imbrunimento parte sopra 110–120 °C (destrine gialle, Zeelandia/AMF 2023; T > 120 °C,
+        // Purlis & Salvadori 2009) e con aw sotto 0,6 (Purlis & Salvadori 2009)
+        const fa = 1 / (1 + Math.exp((a - p.brownAw) / 0.04)) * sstepM(110, 120, Tc);
         const kb = p.brownA * Math.exp(-p.brownEa / (RG * Tk)) * fa;
         L[i] = LINF + (L[i] - LINF) * Math.exp(-kb * dt);
         acr[i] += p.acrA * Math.exp(-p.acrEa / (RG * Tk)) * fa * dt;
@@ -897,7 +903,8 @@
         for (let i = 0; i < N; i++) {
           if (isSet[i]) continue;
           const Tk = T[i], Tc = Tk - K0;
-          const des = p.desorb * Math.min(1, Math.max(0, (Tc - p.T0) / (65 - p.T0)));
+          // CO2 che lascia l'acqua scaldandosi: solubilità ∝ exp(−0,025 ΔT) (legge di Henry)
+          const des = (fer ? fer.dissolvedRel : p.desorb) * (1 - Math.exp(-0.025 * Math.max(0, Tc - p.T0)));
           const pvr = Math.min(aw(X[i]) * psat(Tk) / P0, 0.9);
           const G = (nG[i] + des) * (Tk / T0) / (1 - 0.5 * pvr);
           const Vmat = mD[i] * (1 / RHO_S + X[i] / RHO_W);

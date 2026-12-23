@@ -428,6 +428,11 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">Scambio di massa alla superficie</td><td data-l="Valore">Chilton-Colburn, Le ≈ 0,85</td><td data-l="Fonte">Analogia classica calore-massa per aria umida</td></tr>
         <tr><td data-l="Grandezza">Gelatinizzazione dell&#x27;amido</td><td data-l="Valore">k0 = 2,8·10¹⁸ s⁻¹, Ea = 138 kJ/mol</td><td data-l="Fonte">Zanoni, Peri &amp; Bruno (1995)</td></tr>
         <tr><td data-l="Grandezza">Produzione di gas dei lieviti al variare della temperatura</td><td data-l="Valore">Arrhenius, Ea 78,5 kJ/mol; ottimo in impasto 40 °C</td><td data-l="Fonte">Effects of temperature on microbial ethanol production I (S. cerevisiae Sc 5, TU München); Chiotellis &amp; Campbell (2003)</td></tr>
+        <tr><td data-l="Grandezza">Fine della produzione di gas in forno</td><td data-l="Valore">50 °C (i lieviti muoiono a 45–50 °C)</td><td data-l="Fonte">Zeelandia/AMF (2023), formazione su cottura e trasferimento di calore</td></tr>
+        <tr><td data-l="Grandezza">CO₂ sciolta nell&#x27;impasto che si libera in forno</td><td data-l="Valore">calcolata: CO₂ sciolta in lievitazione × (1 − e^(−0,025 ΔT))</td><td data-l="Fonte">Legge di Henry</td></tr>
+        <tr><td data-l="Grandezza">Inizio dell&#x27;imbrunimento</td><td data-l="Valore">superficie sopra 110–120 °C e aw sotto 0,6</td><td data-l="Fonte">Zeelandia/AMF (2023); Purlis &amp; Salvadori (2009)</td></tr>
+        <tr><td data-l="Grandezza">Forno ventilato: coefficiente di convezione</td><td data-l="Valore">h 65 W/(m² K): 25 % del calore per irraggiamento</td><td data-l="Fonte">Tarato su Zeelandia/AMF (2023): 20–30 % irraggiamento, 70–80 % convezione per pane bianco</td></tr>
+        <tr><td data-l="Grandezza">Verifica della cottura al cuore</td><td data-l="Valore">60 °C al 60 % del tempo, 77 °C al 68 %, 85 °C al 74 %, fine 97 °C</td><td data-l="Fonte">Riferimento AMF per pane in cassetta in forno a tunnel: 40–45 %, 65–70 %, 75–80 %, fine 94–97 °C. Il primo punto non coincide</td></tr>
         <tr><td data-l="Grandezza">Crescita dei lieviti</td><td data-l="Valore">μ 0,368 h⁻¹; 2,84 / 32,27 / 45,39 °C</td><td data-l="Fonte">Salvadó et al. (2011), S. cerevisiae in coltura liquida, non in impasto</td></tr>
         <tr><td data-l="Grandezza">CO₂ per grammo di zucchero</td><td data-l="Valore">0,27 L</td><td data-l="Fonte">Calcolato: stechiometria della fermentazione alcolica</td></tr>
         <tr><td data-l="Grandezza">Solubilità della CO₂ nell&#x27;acqua</td><td data-l="Valore">0,76 L/L a 25 °C, −2,5 %/°C</td><td data-l="Fonte">Legge di Henry (valori tabulati)</td></tr>
@@ -440,9 +445,9 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">pH della semola appena impastata</td><td data-l="Valore">6,5</td><td data-l="Fonte">Tolu et al. (2022)</td></tr>
         <tr><td data-l="Grandezza">Acido lattico / acido acetico dei batteri lattici</td><td data-l="Valore">QF 4,6 (93,3 / 20,3 mmol/kg)</td><td data-l="Fonte">Polo &amp; Gobbetti, in Gobbetti &amp; Rizzello (2024)</td></tr>
         <tr><td data-l="Grandezza">Isoterma GAB della mollica</td><td data-l="Valore">Xm 0,075; C 6; K 0,9 *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Forni: coefficiente di convezione, emissività, pareti più calde dell&#x27;aria</td><td data-l="Valore">h 9–32 W/(m² K), ε 0,85–0,9 *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Morte dei lieviti</td><td data-l="Valore">D55 180 s, z 6 °C *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Produzione di CO₂ dei lieviti: velocità a 27 °C, effetto dell&#x27;idratazione, calo sopra 40 °C</td><td data-l="Valore">0,075 L/(g h); fattore dell&#x27;idratazione; fino a 0 a 52 °C *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Forni statico e refrattario: coefficiente di convezione, emissività, pareti più calde dell&#x27;aria</td><td data-l="Valore">h 15 e 9 W/(m² K), ε 0,85–0,9 *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Morte dei lieviti</td><td data-l="Valore">D55 180 s, z 6 °C *</td><td data-l="Fonte">stima; controllata: al cuore il 99 % muore a 62 °C, riferimento industriale 60 °C (Zeelandia/AMF 2023)</td></tr>
+        <tr><td data-l="Grandezza">Produzione di CO₂ dei lieviti: velocità a 27 °C, effetto dell&#x27;idratazione, forma del calo tra 40 e 50 °C</td><td data-l="Valore">0,075 L/(g h); fattore dell&#x27;idratazione *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Zuccheri liberi, amido danneggiato, amilasi, saturazione dei lieviti</td><td data-l="Valore">1,5 %, 6 %, 0,035 h⁻¹, 30 g/kg, Ks 2 g/kg *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Aria inglobata con l&#x27;impasto</td><td data-l="Valore">6 % *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Proteolisi ed effetto di acidità e proteolisi su W e P/L</td><td data-l="Valore">kD 0,074 h⁻¹; coefficienti 0,2, 0,3, 0,6, 1,0 *</td><td data-l="Fonte">stima</td></tr>
@@ -450,9 +455,9 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">Conversione P/L → spinta in forno, capacità di espansione da W e idratazione, assorbimento dell&#x27;acqua</td><td data-l="Valore">formule empiriche mie *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Formatura e appretto</td><td data-l="Valore">30 % del gas trattenuto; infornata al 75 % della capacità; collasso *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Bolle: dispersione iniziale e locale, coalescenza, Laplace</td><td data-l="Valore">σ 0,5 e 0,45; 10 h⁻¹ e 120 h⁻¹; 3·10⁻¹⁵ *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Acqua e vapore nella mollica</td><td data-l="Valore">diffusività 8·10⁻¹⁰ m²/s; permeabilità della crosta 0,03; gas extra 0,2 *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Acqua e vapore nella mollica</td><td data-l="Valore">diffusività 8·10⁻¹⁰ m²/s; permeabilità della crosta 0,03 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Blocco dell&#x27;espansione</td><td data-l="Valore">crosta rigida 3 mm; mollica fissata con gelatinizzazione al 60 % *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Imbrunimento e colore</td><td data-l="Valore">A 3,2·10⁶, Ea 90 kJ/mol, aw 0,8; percorso di colore L*a*b* da 78 a 18 *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Imbrunimento e colore: velocità</td><td data-l="Valore">A 3,2·10⁶, Ea 90 kJ/mol; percorso di colore L*a*b* da 78 a 18 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Acrilammide</td><td data-l="Valore">A 1,2·10⁹, Ea 120 kJ/mol; indice riferito alla pagnotta standard *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Raffermamento</td><td data-l="Valore">k 0,3 al giorno; fattore massimo 3; effetto dell&#x27;umidità *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Enzimi e acido ascorbico</td><td data-l="Valore">tutti i moltiplicatori della tabella *</td><td data-l="Fonte">stima</td></tr>
@@ -487,6 +492,7 @@ html,body{height:100%}
     <li>Gobbetti M., Rizzello C.G. (a cura di) (2024). <i>Basic Methods and Protocols on Sourdough</i>. Humana, New York.</li>
     <li>Berger Ceresino E., Juodeikiene G. et al. (a cura di) (2024). <i>Sourdough Microbiota and Starter Cultures for Industry</i>. Springer Nature, Cham.</li>
     <li>Effects of temperature on microbial ethanol production I. The temperature profile curve of ethanol production of the yeast strain Saccharomyces cerevisiae Sc 5. Technische Universität München. <a href="https://portal.fis.tum.de/en/publications/effects-of-temperature-on-microbial-ethanol-production-i-the-temp/">portal.fis.tum.de</a></li>
+    <li>Zeelandia, Tromp, AMF, Den Boer (2023). <i>Industry Training: baking and heat transfer</i>. Materiale di formazione (appunti forniti).</li>
     <li>Tolu V., Fraumene C., Carboni A., Loddo A., Sanna M., Fois S., Roggio T., Catzeddu P. (2022). Dynamics of microbiota in three backslopped liquid sourdoughs that were triggered with the same starter strains. <i>Fermentation</i> 8, 571. <a href="https://www.mdpi.com/2311-5637/8/10/571">mdpi.com</a></li>
     <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
   </ul>

@@ -138,7 +138,9 @@ test('acido ascorbico: maglia più forte, più volume e mollica più fine', () =
   const o = { R0: 0.05, tEnd: 30 * 60 };
   const base = M.simulate(o), asc = M.simulate(Object.assign({ enzymes: ['acidoAscorbico'] }, o));
   assert.ok(asc.fer.Weff > base.fer.Weff && asc.fer.PLeff > base.fer.PLeff);
-  assert.ok(asc.summary.volRatio >= base.summary.volRatio);
+  // volume specifico del pane (lievitazione × crescita in forno)
+  const vs = x => x.summary.volRatio / x.fer.density;
+  assert.ok(vs(asc) > vs(base));
   assert.ok(asc.summary.alveoloMm < base.summary.alveoloMm);
 });
 
