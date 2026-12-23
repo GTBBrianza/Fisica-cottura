@@ -158,6 +158,7 @@
 
   const DEFAULTS = {
     shape: 'sfera',        // 'sfera' | 'cilindro' | 'lastra'
+    mass: null,            // kg di impasto: se indicato (pagnotta tonda) fissa R0 dalla densità
     R0: 0.07,              // m: raggio (sfera, cilindro) o semispessore (lastra)
     Toven: 230,            // °C aria del forno
     oven: 'statico',
@@ -285,7 +286,9 @@
     co2PerSugar: 0.27e-3, // m3 CO2 per g di zucchero
     kD: 0.074,          // 1/h a 25 °C: proteolisi
     // acidità (tarata su Tolu et al. 2022, lievito madre liquido di semola, resa 200)
-    pH0: 6.2,           // pH dell'impasto appena fatto (semola 6,5; farina di grano tenero circa 6)
+    pH0: 6.5,           // pH dell'impasto appena fatto: semola cruda 6,5 (Tolu et al. 2022)
+    QF: 4.6,            // quoziente di fermentazione lattico/acetico dei batteri lattici: 93,3 / 20,3 mmol/kg
+                        // (Polo & Gobbetti, in Gobbetti & Rizzello 2024)
     pHmin: 3.5,         // limite del tampone
     Kb: 40,             // mmol di acido per kg di farina che dimezzano la distanza da pHmin
     acid0: 25,          // acidità propria della farina, mmol/kg (TTA circa 1,2 a resa 200)
@@ -320,6 +323,8 @@
   const phOf = Ac => FERM.pHmin + (FERM.pH0 - FERM.pHmin) / (1 + Ac / FERM.Kb);
   // TTA: mL di NaOH 0,1 N per 10 g di impasto, fino a pH 8,5
   const ttaOf = (Ac, h) => (FERM.acid0 + Ac) / (1 + h) / 10;
+  // acido lattico e acetico dei batteri lattici, mmol per kg di impasto (farina + acqua)
+  const acids = (Lb, h) => ({ lactic: Lb * FERM.QF / (1 + FERM.QF) / (1 + h), acetic: Lb / (1 + FERM.QF) / (1 + h) });
   function fermStep(st, T, h, dt, enz) {
     enz = enz || { kAm: 1, sugarGen: 0 };
     const Sm = st.S / (FERM.Ks + st.S);
@@ -339,6 +344,7 @@
       const la = FERM.kLA * fT * clampN((pH - FERM.pHstop) / (4.6 - FERM.pHstop), 0, 1) * (0.6 + 0.4 * clampN(h, 0, 1.2)) * st.L * Sm * dt;
       st.S = Math.max(0, st.S - la / 11);                // 11 mmol di acido lattico per g di zucchero
       acid += la;
+      st.Lb = (st.Lb || 0) + la;                       // acido prodotto dai batteri lattici
     }
     st.Ac += acid;
     st.A = 1 - Math.exp(-st.Ac / 80);                    // indice 0–1 per l'effetto sulla maglia
@@ -454,17 +460,17 @@
     // ---- prefermento
     const pf = p.preferment === 'nessuno' ? 0 : clampN(p.prefFrac, 0, 1);
     const madre = p.preferment === 'madre';
-    const pre = { Y: p.prefYeast * 10, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: 0, L: 0 };
+    const pre = { Y: p.prefYeast * 10, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: 0, L: 0, Lb: 0 };
     if (madre) {
       // lievito madre a regime: rinfreschi 1:1:1 (madre, farina, acqua) ripetuti alle stesse condizioni
-      let Ac = 150, L = 1;
+      let Ac = 150, L = 1, Lb = 150;
       for (let c = 0; c < 8; c++) {
-        const s = { Y: 0, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: Ac / 3, L: L / 3 };
+        const s = { Y: 0, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: Ac / 3, L: L / 3, Lb: Lb / 3 };
         for (let t = 0; t < p.prefH - 1e-9; t += dt) fermStep(s, p.prefT, p.prefHyd, dt, enz);
-        Ac = s.Ac; L = s.L;
+        Ac = s.Ac; L = s.L; Lb = s.Lb;
       }
-      pre.Ac = Ac / 3; pre.L = L / 3;
-      out.madreStart = { pH: phOf(Ac), TTA: ttaOf(Ac, p.prefHyd) };
+      pre.Ac = Ac / 3; pre.L = L / 3; pre.Lb = Lb / 3;
+      out.madreStart = { pH: phOf(Ac), TTA: ttaOf(Ac, p.prefHyd), ...acids(Lb, p.prefHyd) };
     }
     if (pf > 0) {
       for (let t = 0; t < p.prefH - 1e-9; t += dt) fermStep(pre, p.prefT, p.prefHyd, dt, enz);
@@ -477,7 +483,7 @@
     const st = {
       Y: pf * pre.Y + p.yeast * 10, S: pf * pre.S + (1 - pf) * FERM.S0, Ad: pf * pre.Ad + (1 - pf) * FERM.Ad0,
       A: 0, D: pf * pre.D + enz.Dadd,
-      Ac: pf * pre.Ac, L: pf * pre.L * (1 + p.prefHyd) / (1 + p.hydration),
+      Ac: pf * pre.Ac, Lb: pf * pre.Lb, L: pf * pre.L * (1 + p.prefHyd) / (1 + p.hydration),
     };
     st.A = 1 - Math.exp(-st.Ac / 80);
     if (pf * p.prefHyd > p.hydration + 1e-9) out.warnings.push("L'acqua del prefermento supera quella totale dell'impasto.");
@@ -559,7 +565,7 @@
       timeline: tl, Ebulk, E, Emax, pr, overflow, hCap,
       density: Md / (Vd0 * E),
       Weff: W, PLeff: PL, A: st.A, D: st.D, Y: st.Y, S: st.S,
-      Ac: st.Ac, pH: phOf(st.Ac), TTA: ttaOf(st.Ac, p.hydration), lab: st.L,
+      Ac: st.Ac, pH: phOf(st.Ac), TTA: ttaOf(st.Ac, p.hydration), lab: st.L, ...acids(st.Lb || 0, p.hydration),
       finalH: t - tFinalStart, autoT, totalH: t,
       eta: clampN(etaFromPL(PL) * Math.pow(W / 250, 0.3) * resF * enz.eta, 0.05, 0.85),
       // produzione relativa di CO2 in forno all'ottimo (1/s), rispetto al gas presente
@@ -587,6 +593,8 @@
       p.co2Rate = fer.co2Rate;
       p.brownA = p.brownA * fer.sugarF;
     }
+    // pagnotta tonda di peso dato: il raggio segue la densità raggiunta in lievitazione
+    if (p.mass && p.shape === 'sfera') p.R0 = Math.cbrt(3 * p.mass / (4 * Math.PI * p.density));
     const m = GEOM[p.shape];
     if (m === undefined) throw new Error('forma sconosciuta: ' + p.shape);
     const oven = OVENS[p.oven] || OVENS.statico;

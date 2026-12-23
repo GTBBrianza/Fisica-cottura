@@ -186,7 +186,7 @@
     if (c && c.key === key) return c.layers;
     const bub = sim.bub;
     if (!bub) return null;
-    const por = Math.min(0.85, Math.max(0.4, sim.summary.porosity));
+    const por = Math.min(0.95, Math.max(0.05, sim.summary.porosity));
     const dmin = Math.max(0.3e-3, 2.2 / ppm);
     const all = Array.from(bub.diam).sort((a, b) => a - b);
     let vt = 0; for (const d of all) vt += d * d * d;
@@ -214,6 +214,7 @@
     }
     layers.reverse();      // prima le grandi
     layers.fracVis = fracVis;
+    layers.invis = por * (1 - fracVis);   // porosità fatta di alveoli più piccoli di un pixel
     layerCache.set(sim, { key, layers });
     return layers;
   }
@@ -256,12 +257,13 @@
         let r;
         if (g) { const u = Math.min(1, d / Dmax); r = R - d * (1 + (R / Dmax - 1) * u * u); }
         else r = R - d;
-        const k = clamp(Math.round((Math.max(0, r) / R) * (lut.n - 1)), 0, lut.n - 1);
+        // il bordo esterno, più sottile di un pixel, prende comunque il colore della superficie
+        const k = d < 1.5 * px ? lut.n - 1 : clamp(Math.round((Math.max(0, r) / R) * (lut.n - 1)), 0, lut.n - 1);
         let cr = lut.rgb[3 * k], cg = lut.rgb[3 * k + 1], cb = lut.rgb[3 * k + 2];
         // alveoli
         const pf = lut.pore[k];
         let shade = 1;
-        if (pf > 0.02 && layers) {
+        if (pf > 0.02 && layers && (layers.length || layers.invis > 0)) {
           // coordinate materiali (in metri della mollica finale) e scala locale del gas
           const local = lut.gas[k] / cbGc;
           const ux = x / grow * growF, uy = y / grow * growF / 1.2;
@@ -278,6 +280,8 @@
           }
           if (best < 1) shade = 0.5 + 0.22 * clamp(-bdy, -1, 1) + 0.12 * best;    // luce dall'alto
           else shade = 1 - 0.14 * (1 - sstep(1, 1.4, best));
+          // alveoli sotto la risoluzione: grana più scura in proporzione alla loro porosità
+          if (best >= 1) shade *= 1 - layers.invis * pf * 0.55 * (0.35 + vnoise(i * 0.8, j * 0.8, 5));
         } else if (pf > 0.02) {
           const mx = x / grow / cell, my = y / grow / cell * 1.25;
           const P = worley(mx, my, 11);
@@ -452,7 +456,9 @@
     const s = sim.snaps[idx];
     const base = drawOven(ctx, w, h, s, sim, opt.anim || 0);
     const q = opt.fast ? 0.75 : Math.min(dpr, 1.5);
-    const Rm = maxR(sim);
+    // scala fissa per un dato peso d'impasto: una pagnotta più sviluppata appare più grande
+    const Rfit = maxR(sim), mass = sim.params.mass;
+    const Rm = mass ? Math.max(Rfit, Math.cbrt(3 * mass / (4 * Math.PI * 170))) : Rfit;
     const narrow = w < 560;
     // riquadri: esterno a sinistra, sezione a destra (in colonna sugli schermi stretti)
     const pad = 4;

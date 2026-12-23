@@ -36,7 +36,7 @@ cd simulatore && python3 unico.py
 
 ## Il modello
 
-Il pane è un mezzo poroso igroscopico in 1D con simmetria piana (focaccia), cilindrica (filone) o sferica (pagnotta). La griglia è lagrangiana: 60 volumi finiti a massa secca costante, che si dilatano con l'oven spring. Temperatura `T` e umidità `X` (base secca) sono risolte insieme con uno schema implicito linearizzato, con un sistema block-tridiagonale 2×2 e un passo di 1 s.
+Il pane è un mezzo poroso igroscopico in 1D con simmetria sferica (pagnotta tonda; il modello supporta anche filone e lastra, non esposti nella pagina). La griglia è lagrangiana: 60 volumi finiti a massa secca costante, che si dilatano con l'oven spring. Temperatura `T` e umidità `X` (base secca) sono risolte insieme con uno schema implicito linearizzato, con un sistema block-tridiagonale 2×2 e un passo di 1 s.
 
 - **Calore**: conduzione con conducibilità di Maxwell-Eucken, più evaporazione-condensazione. Il vapore diffonde nei pori trasportando calore latente (Thorvaldsson & Janestad 1999; Zhang & Datta 2006).
 - **Acqua**: diffusione del vapore e del liquido; isoterma GAB per `aw(X)`.

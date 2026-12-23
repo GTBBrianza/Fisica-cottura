@@ -6,28 +6,24 @@
   const $ = id => document.getElementById(id);
   const nf = (v, d = 0) => Number(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
   const mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-  const KEY = 'pane-sim-v2';
+  const KEY = 'pane-sim-v3';
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const NOPREF = { preferment: 'nessuno', prefFrac: 0.3, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
   const BIGA = { preferment: 'biga', prefFrac: 0.5, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
   const POOLISH = { preferment: 'poolish', prefFrac: 0.3, prefHyd: 1.0, prefYeast: 0.2, prefH: 14, prefT: 20 };
   const PRESETS = {
-    pagnotta: Object.assign({ nome: 'Pagnotta', shape: 'sfera', R0: 60, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 70, W: 280, PL: 0.55, yeast: 0.8, Tferm: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: [] }, NOPREF),
-    baguette: Object.assign({ nome: 'Baguette', shape: 'cilindro', R0: 28, Toven: 250, oven: 'refrattario', steamMin: 8, tEnd: 22, hydration: 70, W: 260, PL: 0.5, yeast: 0.6, Tferm: 25, bulkH: 1.5, autoFinal: true, finalH: 1, enzymes: [] }, POOLISH),
-    panino: Object.assign({ nome: 'Panino', shape: 'sfera', R0: 40, Toven: 220, oven: 'ventilato', steamMin: 3, tEnd: 18, hydration: 58, W: 220, PL: 0.8, yeast: 2, Tferm: 27, bulkH: 1, autoFinal: true, finalH: 1, enzymes: ['amilasiFungina', 'xilanasiFungina'] }, NOPREF),
-    focaccia: Object.assign({ nome: 'Focaccia', shape: 'lastra', R0: 12, Toven: 230, oven: 'statico', steamMin: 0, tEnd: 22, hydration: 75, W: 320, PL: 0.5, yeast: 0.3, Tferm: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: [] }, BIGA),
+    pagnotta: Object.assign({ nome: 'Pagnotta', shape: 'sfera', mass: 500, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 70, W: 280, PL: 0.55, yeast: 0.8, Tferm: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: [] }, NOPREF),
   };
   // lievito madre liquido (resa 200) rinfrescato 1:1:1 a 25 °C per 5 h, come in Tolu et al. 2022
   const MADRE = { preferment: 'madre', prefFrac: 0.2, prefHyd: 1.0, prefYeast: 0.8, prefH: 5, prefT: 25, yeast: 0 };
   const PREFS = { nessuno: NOPREF, biga: BIGA, poolish: POOLISH, madre: MADRE };
   const PREF_NAME = { biga: 'Biga', poolish: 'Poolish', madre: 'Lievito madre' };
   const ADV = { vapF: 1, crustPerm: 0.03, steamFrac: 0.8 };
-  const RANGES = { sfera: [25, 90, 'Raggio della pagnotta'], cilindro: [15, 50, 'Raggio del filone'], lastra: [6, 30, 'Metà dello spessore'] };
-  const SLIDERS = ['R0', 'Toven', 'steamMin', 'tEnd', 'hydration', 'W', 'PL', 'yeast', 'Tferm', 'bulkH', 'finalH', 'prefFrac', 'prefHyd', 'prefYeast', 'prefH', 'prefT', 'vapF', 'crustPerm', 'steamFrac'];
+  const SLIDERS = ['mass', 'Toven', 'steamMin', 'tEnd', 'hydration', 'W', 'PL', 'yeast', 'Tferm', 'bulkH', 'finalH', 'prefFrac', 'prefHyd', 'prefYeast', 'prefH', 'prefT', 'vapF', 'crustPerm', 'steamFrac'];
   const hrs = v => { const mm = Math.round(v * 60), h = Math.floor(mm / 60), m = mm % 60; return m ? `${h} h ${m} min` : `${h} h`; };
   const FMT = {
-    R0: v => `${v} mm`, Toven: v => `${v} °C`, steamMin: v => (+v ? `${v} min` : 'no'), tEnd: v => `${v} min`,
+    mass: v => `${v} g`, Toven: v => `${v} °C`, steamMin: v => (+v ? `${v} min` : 'no'), tEnd: v => `${v} min`,
     hydration: v => `${v} %`, PL: v => `${nf(v, 2)} · ${plWord(+v)}`, W: v => `${v} · ${wWord(+v)}`,
     yeast: v => `${nf(v, 2)} %`, Tferm: v => `${v} °C`, bulkH: v => hrs(+v), finalH: v => hrs(+v),
     prefFrac: v => `${Math.round(v * 100)} %`, prefHyd: v => `${Math.round(v * 100)} %`, prefYeast: v => `${nf(v, 2)} %`, prefH: v => `${v} h`, prefT: v => `${v} °C`,
@@ -50,16 +46,8 @@
   let sim = null, idx = 0, playing = false, tPlay = 0, lastFrame = 0, presetName = 'Pagnotta', lastCharts = 0;
 
   // ---- lettura / scrittura dei controlli ----------------------------------
-  function shape() { return document.querySelector('input[name=shape]:checked').value; }
-  function setShapeRange(sh) {
-    const r = RANGES[sh], el = $('R0');
-    el.min = r[0]; el.max = r[1];
-    $('R0lab').textContent = r[2];
-  }
+  function shape() { return 'sfera'; }   // sempre pagnotta tonda
   function apply(p) {
-    const sh = p.shape || shape();
-    document.querySelector(`input[name=shape][value=${sh}]`).checked = true;
-    setShapeRange(sh);
     for (const k of SLIDERS) if (p[k] !== undefined) $(k).value = p[k];
     if (p.oven) $('oven').value = p.oven;
     if (p.preferment) $('preferment').value = p.preferment;
@@ -75,7 +63,7 @@
   function read() {
     const v = k => parseFloat($(k).value);
     return {
-      shape: shape(), R0: v('R0') / 1000, Toven: v('Toven'), oven: $('oven').value, steamMin: v('steamMin'),
+      shape: shape(), mass: v('mass') / 1000, Toven: v('Toven'), oven: $('oven').value, steamMin: v('steamMin'),
       tEnd: v('tEnd') * 60, hydration: v('hydration') / 100, W: v('W'), PL: v('PL'),
       yeast: v('yeast'), Tferm: v('Tferm'), bulkH: v('bulkH'), autoFinal: $('autoFinal').checked, finalH: v('finalH'),
       preferment: $('preferment').value, prefFrac: v('prefFrac'), prefHyd: v('prefHyd'), prefYeast: v('prefYeast'), prefH: v('prefH'), prefT: v('prefT'),
@@ -161,20 +149,24 @@
     $('warn').innerHTML = warns.map(w => `<div>${w}</div>`).join('');
     const pref = p.preferment === 'nessuno' ? 'Impasto diretto' : `${PREF_NAME[p.preferment]} con il ${nf(p.prefFrac * 100)} % della farina, ${p.preferment === 'madre' ? 'rinfrescato' : 'maturata'} ${nf(p.prefH)} h a ${nf(p.prefT)} °C`;
     $('fermText').textContent = `${pref}; ${nf(p.yeast, 2)} % di lievito fresco, lievitazione a ${nf(p.Tferm)} °C. Puntata ${hrs(p.bulkH)}, appretto ${hrs(f.finalH)}${p.autoFinal ? ' (calcolato)' : ''}: in tutto ${hrs(f.totalH)} dall'impasto al forno. L'impasto entra in forno ${f.status}, a ${nf(f.E, 1)} volte il volume iniziale su un massimo di ${nf(f.Emax, 1)}.`;
-    const rows = [
-      ['Densità', `${nf(f.density)} kg/m³`],
-      ['Lieviti attivi', `${nf(f.Y / 10, 2)} % equivalente`],
-      ['Zuccheri fermentescibili', `${nf(f.S / 10, 2)} %`],
-      ['W effettivo', nf(f.Weff)],
-      ['P/L effettivo', nf(f.PLeff, 2)],
-      ['pH', nf(f.pH, 2)],
-      ['TTA (mL NaOH 0,1 N su 10 g)', nf(f.TTA, 1)],
-      ['Proteolisi (indice)', nf(f.D, 2)],
-      ['Spinta disponibile η', nf(f.eta, 2)],
-    ];
-    if (f.madreStart) rows.push(['Lievito madre maturo: pH', nf(f.madreStart.pH, 2)], ['Lievito madre maturo: TTA', nf(f.madreStart.TTA, 1)]);
-    else if (f.pref) rows.push(['Prefermento maturo: pH', nf(f.pref.pH, 2)], ['Prefermento maturo: TTA', nf(f.pref.TTA, 1)]);
-    if (f.pref) rows.push(['Lieviti cresciuti nel prefermento', `×${nf(f.pref.growth, 1)}`], ['Zuccheri rimasti nel prefermento', `${nf(f.pref.S / 10, 2)} %`]);
+    // prima i valori verificati su dati di letteratura, poi le stime (con *)
+    const madre = !!f.madreStart, accDough = madre && p.yeast === 0 ? '' : ' *';
+    const rows = [];
+    if (madre) rows.push(['Lievito madre maturo: pH', nf(f.madreStart.pH, 2)], ['Lievito madre maturo: TTA', nf(f.madreStart.TTA, 1)],
+      ['Lievito madre maturo: acido lattico', `${nf(f.madreStart.lactic)} mmol/kg`], ['Lievito madre maturo: acido acetico', `${nf(f.madreStart.acetic)} mmol/kg`]);
+    rows.push(['pH', nf(f.pH, 2) + accDough], ['TTA (mL NaOH 0,1 N su 10 g)', nf(f.TTA, 1) + accDough]);
+    if (madre) rows.push(['Acido lattico', `${nf(f.lactic)} mmol/kg`], ['Acido acetico', `${nf(f.acetic)} mmol/kg`]);
+    else if (f.pref) rows.push(['Prefermento maturo: pH', nf(f.pref.pH, 2) + ' *'], ['Prefermento maturo: TTA', nf(f.pref.TTA, 1) + ' *']);
+    rows.push(
+      ['Densità', `${nf(f.density)} kg/m³ *`],
+      ['Lieviti attivi', `${nf(f.Y / 10, 2)} % equivalente *`],
+      ['Zuccheri fermentescibili', `${nf(f.S / 10, 2)} % *`],
+      ['W effettivo', nf(f.Weff) + ' *'],
+      ['P/L effettivo', nf(f.PLeff, 2) + ' *'],
+      ['Proteolisi (indice)', nf(f.D, 2) + ' *'],
+      ['Spinta disponibile η', nf(f.eta, 2) + ' *'],
+    );
+    if (f.pref) rows.push(['Lieviti cresciuti nel prefermento', `×${nf(f.pref.growth, 1)} *`], ['Zuccheri rimasti nel prefermento', `${nf(f.pref.S / 10, 2)} % *`]);
     $('fermFacts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   }
 
@@ -214,7 +206,8 @@
       [`${nf(s.gelCore * 100)} %`, 'amido gelatinizzato al cuore'],
       [`${nf(s.yeastAlive * 100)} %`, 'lieviti ancora vivi'],
     ];
-    $('kpis').innerHTML = items.map(([b, sp]) => `<div class="kpi"><b>${b}</b><span>${sp}</span></div>`).join('');
+    // tutti i risultati di cottura dipendono da costanti stimate (forno, isoterma): *
+    $('kpis').innerHTML = items.map(([b, sp]) => `<div class="kpi"><b>${b} *</b><span>${sp}</span></div>`).join('');
   }
 
   // ---- grafici ---------------------------------------------------------------
@@ -451,21 +444,12 @@
   let timer = 0;
   const changed = () => { outputs(); clearTimeout(timer); timer = setTimeout(() => { run(true); save(); }, 120); };
   $('controls').addEventListener('input', e => {
-    if (e.target.name === 'shape') {
-      setShapeRange(shape());
-      const pr = Object.values(PRESETS).find(p => p.shape === shape());
-      $('R0').value = pr.R0;
-    }
     if (e.target.id === 'preferment') apply(Object.assign({}, PREFS[e.target.value], { preferment: e.target.value }));
     if (e.target.id === 'autoFinal') toggles();
-    presetName = 'Pane';
+    presetName = 'Pagnotta';
     changed();
   });
   $('controls').addEventListener('submit', e => e.preventDefault());
-  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
-    const p = PRESETS[b.dataset.preset];
-    presetName = p.nome; apply(Object.assign({}, ADV, p)); outputs(); stop(); run(false); save();
-  }));
   $('reset').addEventListener('click', () => {
     presetName = PRESETS.pagnotta.nome; apply(Object.assign({}, ADV, PRESETS.pagnotta)); outputs(); stop(); run(false);
     try { localStorage.removeItem(KEY); } catch (e) { /* nulla */ }
@@ -482,7 +466,7 @@
   let init = Object.assign({}, ADV, PRESETS.pagnotta);
   try {
     const sv = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (sv && RANGES[sv.shape]) { init = Object.assign(init, sv); presetName = sv.presetName || 'Pane'; }
+    if (sv && sv.shape === 'sfera') { init = Object.assign(init, sv); presetName = 'Pagnotta'; }
   } catch (e) { /* nulla */ }
   try { apply(init); } catch (e) { apply(Object.assign({}, ADV, PRESETS.pagnotta)); }
   outputs();
