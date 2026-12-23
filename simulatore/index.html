@@ -493,7 +493,10 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">Alveoli di pane in cassetta (verifica)</td><td data-l="Valore">area media 0,07–0,16 mm² (alveoli oltre 0,02 mm²), porosità della fetta 42–49 %, volume specifico 3,3–3,9 mL/g</td><td data-l="Fonte">Vandenbosch et al. 2026, dati Zenodo 20120702 (215 °C, 24 min, pani da 140 g)</td></tr>
         <tr><td data-l="Grandezza">Acrilammide</td><td data-l="Valore">A 1,2·10⁹, Ea 120 kJ/mol; indice riferito alla pagnotta standard *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Raffermamento</td><td data-l="Valore">k 0,3 al giorno; fattore massimo 3; effetto dell&#x27;umidità *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Enzimi e acido ascorbico</td><td data-l="Valore">tutti i moltiplicatori della tabella *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Enzimi</td><td data-l="Valore">tutti i moltiplicatori della tabella *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Acido ascorbico: W e P/L</td><td data-l="Valore">W × 1,47 (da 219 a 321), P/L × 1,36 (da 1,1 a 1,5)</td><td data-l="Fonte">Franco et al. 2022 (Foods 11, 1366), farina bianca con 0,01 % di acido ascorbico, alveografo</td></tr>
+        <tr><td data-l="Grandezza">Acido ascorbico: coalescenza e collasso delle bolle</td><td data-l="Valore">× 0,5 e × 0,5 (prima 0,65, stimati) *</td><td data-l="Fonte">tarati su Franco et al. 2022: volume specifico × 1,27 (da 2,80 a 3,55 cm³/g) e dimensione degli alveoli × 0,74. Il modello, con la loro ricetta, dà × 1,31 e × 0,71. Ricetta: 300 g in stampo, 2 % di lievito secco (6 % di fresco, ipotesi *), 120 min a 30 °C, 220 °C per 25 min. Nella farina integrale lo stesso studio trova alveoli più grandi: il modello vale per farina bianca</td></tr>
+        <tr><td data-l="Grandezza">Estensibilità e viscosità con acido ascorbico</td><td data-l="Valore">× 1,08 e × 1,05 *</td><td data-l="Fonte">stima. Franco et al. 2022: L dell'alveografo da 81 a 76, cioè non aumenta</td></tr>
     </tbody>
   </table>
 
@@ -539,6 +542,7 @@ html,body{height:100%}
     <li>Verdonck C., Lambrechts E., Pradal I., De Vuyst L. (2025). Dataset: sourdough starter culture and breadmaking process impact wholemeal bread characteristics. Zenodo 15209604.</li>
     <li>Vandenbosch S., Dewispelaere C., Verdonck C., Simmonds S. et al. (2026). Dataset: yeast strains with varying oven rise performance show distinct effects on dough gas cell stability and bread crumb structure. Zenodo 20120702.</li>
     <li>Giovanelli G., Cappa C. (2021). 5-Hydroxymethylfurfural formation in bread as a function of heat treatment intensity: correlations with browning indices. <i>Foods</i> 10, 417.</li>
+    <li>Franco M., Belorio M., Gómez M. (2022). Assessing acerola powder as substitute for ascorbic acid as a bread improver. <i>Foods</i> 11, 1366.</li>
     <li>Tolu V., Fraumene C., Carboni A., Loddo A., Sanna M., Fois S., Roggio T., Catzeddu P. (2022). Dynamics of microbiota in three backslopped liquid sourdoughs that were triggered with the same starter strains. <i>Fermentation</i> 8, 571. <a href="https://www.mdpi.com/2311-5637/8/10/571">mdpi.com</a></li>
     <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
   </ul>
@@ -795,7 +799,8 @@ html,body{height:100%}
       W: 1.1, PL: 1.25, coal: 0.85 },
     { id: 'acidoAscorbico', nome: 'Acido ascorbico (E300)', gruppo: 'Ossidante, non enzima', esempi: 'acido ascorbico puro o nei miglioranti',
       azione: 'In impastatura diventa deidroascorbico e blocca il glutatione: maglia più forte e tenace, trattiene più gas, più volume e mollica più fine.',
-      W: 1.12, PL: 1.15, Emax: 1.08, eta: 1.05, collapse: 0.65, coal: 0.65 },
+      // W e P/L misurati, coalescenza e collasso tarati su volume e alveoli: Franco et al. 2022 (Foods 11, 1366), farina bianca, 0,01 %
+      W: 1.47, PL: 1.36, Emax: 1.08, eta: 1.05, collapse: 0.5, coal: 0.5 },
     { id: 'fosfolipasi', nome: 'Fosfolipasi', gruppo: 'Rinforzo impasto', esempi: 'Veron Hyperbake ST Flex ZL, Lipopan Max BG',
       azione: 'Lipidi polari che stabilizzano i film tra le bolle: meno fusioni, più volume e tolleranza.',
       eta: 1.1, Emax: 1.05, collapse: 0.7, coal: 0.7 },
