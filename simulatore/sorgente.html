@@ -232,9 +232,10 @@ html,body{height:100%}
       <details open>
         <summary>Lievitazione</summary>
         <div class="ctl"><label for="yeast">Lievito di birra fresco (% sulla farina)</label><output id="yeasto"></output><input id="yeast" type="range" min="0" max="4" step="0.05" value="0.8"></div>
-        <div class="ctl"><label for="Tferm">Temperatura di lievitazione</label><output id="Tfermo"></output><input id="Tferm" type="range" min="4" max="35" step="1" value="26"></div>
+        <div class="ctl"><label for="Tferm">Temperatura della puntata</label><output id="Tfermo"></output><input id="Tferm" type="range" min="4" max="35" step="1" value="26"></div>
         <div class="ctl"><label for="bulkH">Puntata (prima della formatura)</label><output id="bulkHo"></output><input id="bulkH" type="range" min="0" max="24" step="0.25" value="2"></div>
         <label class="check"><input type="checkbox" id="autoFinal" checked> Appretto fino al punto giusto (calcolato)</label>
+        <div class="ctl"><label for="Tproof">Temperatura dell'appretto (anche dell'impasto in forno)</label><output id="Tproofo"></output><input id="Tproof" type="range" min="2" max="35" step="1" value="26"></div>
         <div class="ctl"><label for="finalH">Appretto</label><output id="finalHo"></output><input id="finalH" type="range" min="0.25" max="24" step="0.25" value="1"></div>
         <p class="small" style="margin:0 0 6px">Lievito secco: circa un terzo del fresco.</p>
       </details>

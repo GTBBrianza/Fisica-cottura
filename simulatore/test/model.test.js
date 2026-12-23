@@ -159,3 +159,10 @@ test('lievito madre: protocollo Gobbetti & Rizzello 2024 e acidificazione lunga'
   const l = m({ prefHyd: 1, prefT: 30, prefH: 48 });           // 48 h: pH 3,4–3,9
   assert.ok(l.pH >= 3.4 && l.pH <= 3.9, 'pH 48 h ' + l.pH);
 });
+
+test("temperatura dell'appretto separata: al freddo l'appretto è più lungo e il pane entra in forno freddo", () => {
+  const caldo = F({ Tferm: 26, Tproof: 28 }), freddo = F({ Tferm: 26, Tproof: 6 });
+  assert.ok(freddo.finalH > 3 * caldo.finalH, `${freddo.finalH} vs ${caldo.finalH}`);
+  const s = M.simulate(Object.assign({}, M.DEFAULTS, { Tferm: 26, Tproof: 6, tEnd: 60 }));
+  assert.equal(s.snaps[0].T[0], 6);
+});

@@ -173,7 +173,8 @@
     // lievitazione (se ferment è false si usano density e T0 così come sono)
     ferment: true,
     yeast: 1.0,            // % lievito di birra fresco sulla farina totale (nell'impasto finale)
-    Tferm: 26,             // °C lievitazione (anche temperatura all'infornata)
+    Tferm: 26,             // °C puntata (e appretto, se Tproof non è indicata)
+    Tproof: null,          // °C appretto (anche temperatura dell'impasto all'infornata)
     bulkH: 1.5,            // h puntata
     autoFinal: true,       // appretto fino al punto giusto
     finalH: 1,             // h appretto se non automatico
@@ -491,8 +492,9 @@
     const PLf = () => Math.max(0.15, p.PL * enz.PL * (1 + 0.3 * st.A - 1.0 * st.D));
     const B = Bubbles(12345, 3000, Vair);
     let Cd = 0, Cg = 0, escaped = 0, E = 1, overflow = false;
-    const T = p.Tferm;
-    const Csol = 0.76e-3 * (p.hydration + 0.14) * Math.exp(-0.025 * (T - 25));
+    let T = p.Tferm;          // puntata; l'appretto può avere una sua temperatura
+    const Tproof = p.Tproof != null ? p.Tproof : p.Tferm;
+    const Csol = () => 0.76e-3 * (p.hydration + 0.14) * Math.exp(-0.025 * (T - 25));
     const gasVol = () => Cg * (T + K0) / 298;
     const tl = [];   // linea del tempo
     let phase = 'puntata', t = 0, tShape = p.bulkH, tEnd = null, autoT = null;
@@ -502,7 +504,7 @@
       const prod = fermStep(st, T, p.hydration, dt, enz);
       // CO2: prima si scioglie, poi gonfia le bolle
       let dG = prod;
-      if (Cd < Csol) { const s = Math.min(Csol - Cd, dG); Cd += s; dG -= s; }
+      if (Cd < Csol()) { const s = Math.min(Csol() - Cd, dG); Cd += s; dG -= s; }
       Cg += dG;
       const { Emax } = cap();
       let Epot = (Vd0 + gasVol()) / Vd0;
@@ -540,6 +542,7 @@
     bDegas(B, (Vair + gasVol()) / (Vair + gasVol() / FERM.keepDegas));
     E = (Vd0 + gasVol()) / Vd0;
     phase = 'appretto';
+    T = Tproof;
     record();
     const tFinalStart = t;
     const target = FERM.target;
@@ -588,7 +591,7 @@
     if (p.ferment) {
       fer = (opts && opts._fer) || ferment(p);
       p.density = fer.density;
-      p.T0 = p.Tferm;
+      p.T0 = p.Tproof != null ? p.Tproof : p.Tferm;
       if (opts.eta == null) p.eta = fer.eta;
       p.co2Rate = fer.co2Rate;
       p.brownA = p.brownA * fer.sugarF;
