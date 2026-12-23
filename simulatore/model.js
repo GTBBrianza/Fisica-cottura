@@ -280,8 +280,8 @@
     qRef: 0.075e-3,     // m3 CO2 /(g lievito · h) a 27 °C, idratazione 65 %
     muOpt: 0.368,       // 1/h crescita di S. cerevisiae all'ottimo (Salvadó et al. 2011, media di 10 ceppi)
     Ymax: 30,           // g/kg farina
-    S0: 15,             // g/kg farina zuccheri liberi iniziali
-    Ad0: 60,            // g/kg farina amido danneggiato
+    S0: 15,             // g/kg farina zuccheri liberi iniziali: 1–2 % (Lesaffre/BakingWeb), 1–3 % (Lesaffre CT 15)
+    Ad0: 60,            // g/kg farina amido danneggiato: 5–10 % dei granuli (Lesaffre/BakingWeb), minimo 5 %
     kAm: 0.035,         // 1/h amilasi a 27 °C
     Ks: 2,              // g/kg Monod
     co2PerSugar: 0.27e-3, // m3 CO2 per g di zucchero
@@ -295,7 +295,8 @@
     acid0: 25,          // acidità propria della farina, mmol/kg (TTA circa 1,2 a resa 200)
     yAcY: 1.2,          // mmol di acidi per g di zucchero fermentato dai lieviti
     kLA: 110,           // mmol/(kg farina · h): acidificazione dei batteri lattici al massimo
-    muL: 0.55,          // 1/h crescita dei batteri lattici all'ottimo
+    muL: 0.55,          // 1/h crescita dei batteri lattici all'ottimo (stima). Con rinfreschi 1:1:1 ogni 5 h a 25 °C
+                        // (Tolu et al. 2022) i batteri restano solo se μ(25 °C) ≥ ln 3 / 5 h = 0,22 h⁻¹
     pHstop: 3.4,        // pH a cui i batteri lattici smettono di acidificare (3,4–3,9 dopo 48 h, Bartkiene et al. 2017 in Ceresino et al. 2024)
     air0: 0.06,         // frazione d'aria inglobata dall'impastamento
     keepDegas: 0.3,     // frazione di gas che resta dopo la formatura
