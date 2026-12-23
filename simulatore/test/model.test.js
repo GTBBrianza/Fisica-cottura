@@ -141,3 +141,13 @@ test('acido ascorbico: maglia più forte, più volume e mollica più fine', () =
   assert.ok(asc.summary.volRatio >= base.summary.volRatio);
   assert.ok(asc.summary.alveoloMm < base.summary.alveoloMm);
 });
+
+test('pH e TTA: lievito di birra acidifica poco, lievito madre come in Tolu et al. 2022', () => {
+  const dir = F({});
+  assert.ok(dir.pH > 5.2 && dir.pH < 6.0 && dir.TTA < 4);
+  const m = F({ preferment: 'madre', prefFrac: 0.2, prefHyd: 1.0, prefYeast: 0.8, prefH: 5, prefT: 25, yeast: 0 });
+  assert.ok(m.madreStart.pH >= 4.0 && m.madreStart.pH <= 4.7, 'pH madre ' + m.madreStart.pH);
+  assert.ok(m.madreStart.TTA >= 5.5 && m.madreStart.TTA <= 9, 'TTA madre ' + m.madreStart.TTA);
+  assert.ok(m.pH < dir.pH - 0.8 && m.TTA > 2 * dir.TTA);
+  assert.ok(m.finalH < 12, 'appretto con lievito madre ' + m.finalH);
+});

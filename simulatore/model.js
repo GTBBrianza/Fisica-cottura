@@ -266,7 +266,15 @@
     kAm: 0.035,         // 1/h amilasi a 27 °C
     Ks: 2,              // g/kg Monod
     co2PerSugar: 0.27e-3, // m3 CO2 per g di zucchero
-    kA: 0.36, kD: 0.074, // 1/h a 25 °C: acidificazione, proteolisi
+    kD: 0.074,          // 1/h a 25 °C: proteolisi
+    // acidità (tarata su Tolu et al. 2022, lievito madre liquido di semola, resa 200)
+    pH0: 6.2,           // pH dell'impasto appena fatto (semola 6,5; farina di grano tenero circa 6)
+    pHmin: 3.5,         // limite del tampone
+    Kb: 40,             // mmol di acido per kg di farina che dimezzano la distanza da pHmin
+    acid0: 25,          // acidità propria della farina, mmol/kg (TTA circa 1,2 a resa 200)
+    yAcY: 1.2,          // mmol di acidi per g di zucchero fermentato dai lieviti
+    kLA: 110,           // mmol/(kg farina · h): acidificazione dei batteri lattici al massimo
+    muL: 0.55,          // 1/h crescita dei batteri lattici all'ottimo
     air0: 0.06,         // frazione d'aria inglobata dall'impastamento
     keepDegas: 0.3,     // frazione di gas che resta dopo la formatura
     target: 0.75,       // appretto "al punto giusto": 75 % della capacità di espansione
@@ -290,6 +298,10 @@
   }
 
   // Un passo delle cinetiche di fermentazione (stato per kg di farina)
+  // pH dell'impasto dall'acido prodotto (mmol/kg di farina), con il tampone della farina
+  const phOf = Ac => FERM.pHmin + (FERM.pH0 - FERM.pHmin) / (1 + Ac / FERM.Kb);
+  // TTA: mL di NaOH 0,1 N per 10 g di impasto, fino a pH 8,5
+  const ttaOf = (Ac, h) => (FERM.acid0 + Ac) / (1 + h) / 10;
   function fermStep(st, T, h, dt, enz) {
     enz = enz || { kAm: 1, sugarGen: 0 };
     const Sm = st.S / (FERM.Ks + st.S);
@@ -299,8 +311,19 @@
     const am = FERM.kAm * enz.kAm * q10(T, 27, 2.2) * st.Ad * dt;
     st.Ad -= am;
     const amg = enz.sugarGen * q10(T, 27, 2.2) * dt;     // glucosio dall'amiloglucosidasi
-    st.S = Math.max(0, st.S + am + amg - prod / FERM.co2PerSugar);
-    st.A += FERM.kA * q10(T, 25, 2.2) * clampN((h - 0.3) / 0.7, 0, 1.2) * (1 - st.A) * dt;
+    const used = prod / FERM.co2PerSugar;
+    st.S = Math.max(0, st.S + am + amg - used);
+    // acidi: pochi dai lieviti, molti dai batteri lattici (lievito madre)
+    let acid = FERM.yAcY * used;
+    if (st.L > 0) {
+      const pH = phOf(st.Ac), fT = ctmi(T, 4, 32, 42);
+      st.L += FERM.muL * fT * clampN((pH - 3.9) / 1.1, 0, 1) * Sm * st.L * (1 - st.L) * dt;
+      const la = FERM.kLA * fT * clampN((pH - 3.8) / 0.8, 0, 1) * (0.6 + 0.4 * clampN(h, 0, 1.2)) * st.L * Sm * dt;
+      st.S = Math.max(0, st.S - la / 11);                // 11 mmol di acido lattico per g di zucchero
+      acid += la;
+    }
+    st.Ac += acid;
+    st.A = 1 - Math.exp(-st.Ac / 80);                    // indice 0–1 per l'effetto sulla maglia
     st.D += FERM.kD * q10(T, 25, 2.2) * Math.pow(clampN((h - 0.35) / 0.65, 0, 1.2), 2) * (1 - st.D) * dt;
     return prod;
   }
@@ -412,18 +435,33 @@
 
     // ---- prefermento
     const pf = p.preferment === 'nessuno' ? 0 : clampN(p.prefFrac, 0, 1);
-    const pre = { Y: p.prefYeast * 10, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0 };
+    const madre = p.preferment === 'madre';
+    const pre = { Y: p.prefYeast * 10, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: 0, L: 0 };
+    if (madre) {
+      // lievito madre a regime: rinfreschi 1:1:1 (madre, farina, acqua) ripetuti alle stesse condizioni
+      let Ac = 150, L = 1;
+      for (let c = 0; c < 8; c++) {
+        const s = { Y: 0, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: Ac / 3, L: L / 3 };
+        for (let t = 0; t < p.prefH - 1e-9; t += dt) fermStep(s, p.prefT, p.prefHyd, dt, enz);
+        Ac = s.Ac; L = s.L;
+      }
+      pre.Ac = Ac / 3; pre.L = L / 3;
+      out.madreStart = { pH: phOf(Ac), TTA: ttaOf(Ac, p.prefHyd) };
+    }
     if (pf > 0) {
       for (let t = 0; t < p.prefH - 1e-9; t += dt) fermStep(pre, p.prefT, p.prefHyd, dt, enz);
-      out.pref = { Y: pre.Y, S: pre.S, A: pre.A, D: pre.D, growth: pre.Y / Math.max(1e-9, p.prefYeast * 10) };
+      out.pref = { Y: pre.Y, S: pre.S, A: pre.A, D: pre.D, growth: pre.Y / Math.max(1e-9, p.prefYeast * 10),
+        Ac: pre.Ac, pH: phOf(pre.Ac), TTA: ttaOf(pre.Ac, p.prefHyd) };
       if (pre.S < 3) out.warnings.push('Il prefermento ha esaurito gli zuccheri: è troppo maturo.');
     }
 
     // ---- impasto finale
     const st = {
       Y: pf * pre.Y + p.yeast * 10, S: pf * pre.S + (1 - pf) * FERM.S0, Ad: pf * pre.Ad + (1 - pf) * FERM.Ad0,
-      A: pf * pre.A, D: pf * pre.D + enz.Dadd,
+      A: 0, D: pf * pre.D + enz.Dadd,
+      Ac: pf * pre.Ac, L: pf * pre.L * (1 + p.prefHyd) / (1 + p.hydration),
     };
+    st.A = 1 - Math.exp(-st.Ac / 80);
     if (pf * p.prefHyd > p.hydration + 1e-9) out.warnings.push("L'acqua del prefermento supera quella totale dell'impasto.");
     const Wf = () => p.W * enz.W * (1 + 0.2 * st.A - 0.6 * st.D);
     const PLf = () => Math.max(0.15, p.PL * enz.PL * (1 + 0.3 * st.A - 1.0 * st.D));
@@ -466,7 +504,7 @@
     };
     const record = () => {
       const { Emax } = cap();
-      tl.push({ t, E, Emax, pr: (E - 1) / (Emax - 1), phase, S: st.S, Y: st.Y });
+      tl.push({ t, E, Emax, pr: (E - 1) / (Emax - 1), phase, S: st.S, Y: st.Y, pH: phOf(st.Ac), TTA: ttaOf(st.Ac, p.hydration) });
     };
     record();
     while (t < tShape - 1e-9) { step(); if (Math.round(t / dt) % 5 === 0) record(); }
@@ -503,6 +541,7 @@
       timeline: tl, Ebulk, E, Emax, pr, overflow, hCap,
       density: Md / (Vd0 * E),
       Weff: W, PLeff: PL, A: st.A, D: st.D, Y: st.Y, S: st.S,
+      Ac: st.Ac, pH: phOf(st.Ac), TTA: ttaOf(st.Ac, p.hydration), lab: st.L,
       finalH: t - tFinalStart, autoT, totalH: t,
       eta: clampN(etaFromPL(PL) * Math.pow(W / 250, 0.3) * resF * enz.eta, 0.05, 0.85),
       // produzione relativa di CO2 in forno all'ottimo (1/s), rispetto al gas presente
@@ -922,5 +961,5 @@
     return [c(r), c(g), c(bb)];
   }
 
-  return { simulate, ferment, bubbleStats, capacity, ENZYMES, enzymeEffects, DEFAULTS, OVENS, etaFromPL, bubble0, aw, xEq, psat, crustLab, lab2rgb, L0, LINF };
+  return { phOf, ttaOf, FERM, simulate, ferment, bubbleStats, capacity, ENZYMES, enzymeEffects, DEFAULTS, OVENS, etaFromPL, bubble0, aw, xEq, psat, crustLab, lab2rgb, L0, LINF };
 });

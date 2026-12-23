@@ -224,11 +224,11 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       </details>
       <details>
         <summary>Prefermento</summary>
-        <div class="ctl"><label for="preferment">Tipo</label><select id="preferment"><option value="nessuno">Nessuno (diretto)</option><option value="biga">Biga</option><option value="poolish">Poolish</option></select></div>
+        <div class="ctl"><label for="preferment">Tipo</label><select id="preferment"><option value="nessuno">Nessuno (diretto)</option><option value="biga">Biga</option><option value="poolish">Poolish</option><option value="madre">Lievito madre</option></select></div>
         <div class="pref">
           <div class="ctl"><label for="prefFrac">Farina nel prefermento</label><output id="prefFraco"></output><input id="prefFrac" type="range" min="0.1" max="1" step="0.05" value="0.3"></div>
           <div class="ctl"><label for="prefHyd">Idratazione del prefermento</label><output id="prefHydo"></output><input id="prefHyd" type="range" min="0.4" max="1.2" step="0.01" value="0.45"></div>
-          <div class="ctl"><label for="prefYeast">Lievito nel prefermento (% sulla sua farina)</label><output id="prefYeasto"></output><input id="prefYeast" type="range" min="0.02" max="2" step="0.02" value="1"></div>
+          <div class="ctl"><label for="prefYeast">Lievito nel prefermento (% sulla sua farina; per la madre, lieviti naturali equivalenti)</label><output id="prefYeasto"></output><input id="prefYeast" type="range" min="0.02" max="2" step="0.02" value="1"></div>
           <div class="ctl"><label for="prefH">Maturazione</label><output id="prefHo"></output><input id="prefH" type="range" min="2" max="48" step="1" value="16"></div>
           <div class="ctl"><label for="prefT">Temperatura di maturazione</label><output id="prefTo"></output><input id="prefT" type="range" min="4" max="30" step="1" value="18"></div>
         </div>
@@ -265,6 +265,11 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     <div class="panel">
       <h3>Impasto all'infornata</h3>
       <dl class="facts" id="fermFacts"></dl>
+    </div>
+    <div class="chart" style="border:1px solid var(--line)">
+      <h3>Acidità dell'impasto</h3>
+      <p>pH durante la lievitazione (passa il puntatore per la TTA). Lieviti di birra: pochi acidi; lievito madre: acido lattico e acetico dei batteri lattici.</p>
+      <svg id="cPH"></svg>
     </div>
   </div>
 </section>
@@ -359,6 +364,9 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       <div class="eq">dC/dt = q(T) f(h) Y · S/(K<sub>s</sub> + S),  dS/dt = k<sub>am</sub>(T) A<sub>d</sub> − (dC/dt) / γ<sub>CO2</sub></div>
       <p>La CO<sub>2</sub> prima si scioglie nell'acqua, poi gonfia le bolle. Il volume che la maglia trattiene dipende da W e dall'idratazione: oltre l'assorbimento della farina (circa 48 % + 0,9 W/1000) cala. Oltre il massimo il gas sfugge e l'impasto cede. Alla formatura si perde il 70 % del gas; in appretto calcolato si inforna al 75 % della capacità.</p>
       <div class="eq">E<sub>max</sub> = 1 + 2 (W/250)<sup>0,7</sup> · max(0,55; 1 − 1,5·eccesso d'acqua)</div>
+      <p>L'acidità si calcola come acido prodotto per kg di farina: pochi acidi dai lieviti (circa 1,2 mmol per g di zucchero fermentato), molti dai batteri lattici del lievito madre, che crescono e acidificano più lentamente sotto pH 4,5 e si fermano verso 3,8. Il pH segue il potere tampone della farina; la TTA sono i mL di NaOH 0,1 N per portare 10 g di impasto a pH 8,5.</p>
+      <div class="eq">pH = 3,5 + (pH<sub>0</sub> − 3,5) / (1 + a/40),  TTA = (25 + a) / (10 (1 + h))</div>
+      <p>Le costanti sono tarate su un lievito madre liquido di semola (resa 200, rinfreschi 1:1:1): a regime pH 4,0–4,7 e TTA 5,5–9 (Tolu et al. 2022). Il lievito madre del simulatore è rinfrescato ripetutamente alle condizioni scelte finché la sua acidità non si stabilizza.</p>
       <p>Biga e poolish maturano a parte, con il loro lievito, la loro acqua e la loro temperatura. Portano nell'impasto lieviti già moltiplicati, zuccheri residui, acidità (rinforza un po' la maglia) e proteolisi (la rende più estensibile). La biga, asciutta, matura lenta e acidifica poco; il poolish, liquido, lavora più in fretta e distende di più il glutine.</p>
     </div>
     <div>
@@ -398,6 +406,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     <li>Shah P., Campbell G.M., McKee S.L., Rielly C.D. (1998). Proving of bread dough: modelling the growth of individual bubbles. <i>Food and Bioproducts Processing</i> 76, 73–79.</li>
     <li>van Vliet T. (2008). Strain hardening as an indicator of bread-making performance. <i>Journal of Cereal Science</i> 48, 1–9.</li>
     <li>Goesaert H. e altri (2005). Wheat flour constituents: how they impact bread quality, and how to impact their functionality. <i>Trends in Food Science &amp; Technology</i> 16, 12–30.</li>
+    <li>Tolu V., Fraumene C., Carboni A., Loddo A., Sanna M., Fois S., Roggio T., Catzeddu P. (2022). Dynamics of microbiota in three backslopped liquid sourdoughs that were triggered with the same starter strains. <i>Fermentation</i> 8, 571. <a href="https://www.mdpi.com/2311-5637/8/10/571">mdpi.com</a></li>
     <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
   </ul>
   <p class="small">Gli abbinamenti fra i link ScienceDirect forniti e i titoli sono dedotti dagli identificativi e non sono stati verificati sulle pagine. Non è stato possibile leggere le pagine originali.</p>
@@ -673,7 +682,15 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     kAm: 0.035,         // 1/h amilasi a 27 °C
     Ks: 2,              // g/kg Monod
     co2PerSugar: 0.27e-3, // m3 CO2 per g di zucchero
-    kA: 0.36, kD: 0.074, // 1/h a 25 °C: acidificazione, proteolisi
+    kD: 0.074,          // 1/h a 25 °C: proteolisi
+    // acidità (tarata su Tolu et al. 2022, lievito madre liquido di semola, resa 200)
+    pH0: 6.2,           // pH dell'impasto appena fatto (semola 6,5; farina di grano tenero circa 6)
+    pHmin: 3.5,         // limite del tampone
+    Kb: 40,             // mmol di acido per kg di farina che dimezzano la distanza da pHmin
+    acid0: 25,          // acidità propria della farina, mmol/kg (TTA circa 1,2 a resa 200)
+    yAcY: 1.2,          // mmol di acidi per g di zucchero fermentato dai lieviti
+    kLA: 110,           // mmol/(kg farina · h): acidificazione dei batteri lattici al massimo
+    muL: 0.55,          // 1/h crescita dei batteri lattici all'ottimo
     air0: 0.06,         // frazione d'aria inglobata dall'impastamento
     keepDegas: 0.3,     // frazione di gas che resta dopo la formatura
     target: 0.75,       // appretto "al punto giusto": 75 % della capacità di espansione
@@ -697,6 +714,10 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
   }
 
   // Un passo delle cinetiche di fermentazione (stato per kg di farina)
+  // pH dell'impasto dall'acido prodotto (mmol/kg di farina), con il tampone della farina
+  const phOf = Ac => FERM.pHmin + (FERM.pH0 - FERM.pHmin) / (1 + Ac / FERM.Kb);
+  // TTA: mL di NaOH 0,1 N per 10 g di impasto, fino a pH 8,5
+  const ttaOf = (Ac, h) => (FERM.acid0 + Ac) / (1 + h) / 10;
   function fermStep(st, T, h, dt, enz) {
     enz = enz || { kAm: 1, sugarGen: 0 };
     const Sm = st.S / (FERM.Ks + st.S);
@@ -706,8 +727,19 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     const am = FERM.kAm * enz.kAm * q10(T, 27, 2.2) * st.Ad * dt;
     st.Ad -= am;
     const amg = enz.sugarGen * q10(T, 27, 2.2) * dt;     // glucosio dall'amiloglucosidasi
-    st.S = Math.max(0, st.S + am + amg - prod / FERM.co2PerSugar);
-    st.A += FERM.kA * q10(T, 25, 2.2) * clampN((h - 0.3) / 0.7, 0, 1.2) * (1 - st.A) * dt;
+    const used = prod / FERM.co2PerSugar;
+    st.S = Math.max(0, st.S + am + amg - used);
+    // acidi: pochi dai lieviti, molti dai batteri lattici (lievito madre)
+    let acid = FERM.yAcY * used;
+    if (st.L > 0) {
+      const pH = phOf(st.Ac), fT = ctmi(T, 4, 32, 42);
+      st.L += FERM.muL * fT * clampN((pH - 3.9) / 1.1, 0, 1) * Sm * st.L * (1 - st.L) * dt;
+      const la = FERM.kLA * fT * clampN((pH - 3.8) / 0.8, 0, 1) * (0.6 + 0.4 * clampN(h, 0, 1.2)) * st.L * Sm * dt;
+      st.S = Math.max(0, st.S - la / 11);                // 11 mmol di acido lattico per g di zucchero
+      acid += la;
+    }
+    st.Ac += acid;
+    st.A = 1 - Math.exp(-st.Ac / 80);                    // indice 0–1 per l'effetto sulla maglia
     st.D += FERM.kD * q10(T, 25, 2.2) * Math.pow(clampN((h - 0.35) / 0.65, 0, 1.2), 2) * (1 - st.D) * dt;
     return prod;
   }
@@ -819,18 +851,33 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
 
     // ---- prefermento
     const pf = p.preferment === 'nessuno' ? 0 : clampN(p.prefFrac, 0, 1);
-    const pre = { Y: p.prefYeast * 10, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0 };
+    const madre = p.preferment === 'madre';
+    const pre = { Y: p.prefYeast * 10, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: 0, L: 0 };
+    if (madre) {
+      // lievito madre a regime: rinfreschi 1:1:1 (madre, farina, acqua) ripetuti alle stesse condizioni
+      let Ac = 150, L = 1;
+      for (let c = 0; c < 8; c++) {
+        const s = { Y: 0, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: Ac / 3, L: L / 3 };
+        for (let t = 0; t < p.prefH - 1e-9; t += dt) fermStep(s, p.prefT, p.prefHyd, dt, enz);
+        Ac = s.Ac; L = s.L;
+      }
+      pre.Ac = Ac / 3; pre.L = L / 3;
+      out.madreStart = { pH: phOf(Ac), TTA: ttaOf(Ac, p.prefHyd) };
+    }
     if (pf > 0) {
       for (let t = 0; t < p.prefH - 1e-9; t += dt) fermStep(pre, p.prefT, p.prefHyd, dt, enz);
-      out.pref = { Y: pre.Y, S: pre.S, A: pre.A, D: pre.D, growth: pre.Y / Math.max(1e-9, p.prefYeast * 10) };
+      out.pref = { Y: pre.Y, S: pre.S, A: pre.A, D: pre.D, growth: pre.Y / Math.max(1e-9, p.prefYeast * 10),
+        Ac: pre.Ac, pH: phOf(pre.Ac), TTA: ttaOf(pre.Ac, p.prefHyd) };
       if (pre.S < 3) out.warnings.push('Il prefermento ha esaurito gli zuccheri: è troppo maturo.');
     }
 
     // ---- impasto finale
     const st = {
       Y: pf * pre.Y + p.yeast * 10, S: pf * pre.S + (1 - pf) * FERM.S0, Ad: pf * pre.Ad + (1 - pf) * FERM.Ad0,
-      A: pf * pre.A, D: pf * pre.D + enz.Dadd,
+      A: 0, D: pf * pre.D + enz.Dadd,
+      Ac: pf * pre.Ac, L: pf * pre.L * (1 + p.prefHyd) / (1 + p.hydration),
     };
+    st.A = 1 - Math.exp(-st.Ac / 80);
     if (pf * p.prefHyd > p.hydration + 1e-9) out.warnings.push("L'acqua del prefermento supera quella totale dell'impasto.");
     const Wf = () => p.W * enz.W * (1 + 0.2 * st.A - 0.6 * st.D);
     const PLf = () => Math.max(0.15, p.PL * enz.PL * (1 + 0.3 * st.A - 1.0 * st.D));
@@ -873,7 +920,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     };
     const record = () => {
       const { Emax } = cap();
-      tl.push({ t, E, Emax, pr: (E - 1) / (Emax - 1), phase, S: st.S, Y: st.Y });
+      tl.push({ t, E, Emax, pr: (E - 1) / (Emax - 1), phase, S: st.S, Y: st.Y, pH: phOf(st.Ac), TTA: ttaOf(st.Ac, p.hydration) });
     };
     record();
     while (t < tShape - 1e-9) { step(); if (Math.round(t / dt) % 5 === 0) record(); }
@@ -910,6 +957,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       timeline: tl, Ebulk, E, Emax, pr, overflow, hCap,
       density: Md / (Vd0 * E),
       Weff: W, PLeff: PL, A: st.A, D: st.D, Y: st.Y, S: st.S,
+      Ac: st.Ac, pH: phOf(st.Ac), TTA: ttaOf(st.Ac, p.hydration), lab: st.L,
       finalH: t - tFinalStart, autoT, totalH: t,
       eta: clampN(etaFromPL(PL) * Math.pow(W / 250, 0.3) * resF * enz.eta, 0.05, 0.85),
       // produzione relativa di CO2 in forno all'ottimo (1/s), rispetto al gas presente
@@ -1329,7 +1377,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     return [c(r), c(g), c(bb)];
   }
 
-  return { simulate, ferment, bubbleStats, capacity, ENZYMES, enzymeEffects, DEFAULTS, OVENS, etaFromPL, bubble0, aw, xEq, psat, crustLab, lab2rgb, L0, LINF };
+  return { phOf, ttaOf, FERM, simulate, ferment, bubbleStats, capacity, ENZYMES, enzymeEffects, DEFAULTS, OVENS, etaFromPL, bubble0, aw, xEq, psat, crustLab, lab2rgb, L0, LINF };
 });
 
 </script>
@@ -1866,7 +1914,10 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     panino: Object.assign({ nome: 'Panino', shape: 'sfera', R0: 40, Toven: 220, oven: 'ventilato', steamMin: 3, tEnd: 18, hydration: 58, W: 220, PL: 0.8, yeast: 2, Tferm: 27, bulkH: 1, autoFinal: true, finalH: 1, enzymes: ['amilasiFungina', 'xilanasiFungina'] }, NOPREF),
     focaccia: Object.assign({ nome: 'Focaccia', shape: 'lastra', R0: 12, Toven: 230, oven: 'statico', steamMin: 0, tEnd: 22, hydration: 75, W: 320, PL: 0.5, yeast: 0.3, Tferm: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: [] }, BIGA),
   };
-  const PREFS = { nessuno: NOPREF, biga: BIGA, poolish: POOLISH };
+  // lievito madre liquido (resa 200) rinfrescato 1:1:1 a 25 °C per 5 h, come in Tolu et al. 2022
+  const MADRE = { preferment: 'madre', prefFrac: 0.2, prefHyd: 1.0, prefYeast: 0.8, prefH: 5, prefT: 25, yeast: 0 };
+  const PREFS = { nessuno: NOPREF, biga: BIGA, poolish: POOLISH, madre: MADRE };
+  const PREF_NAME = { biga: 'Biga', poolish: 'Poolish', madre: 'Lievito madre' };
   const ADV = { vapF: 1, crustPerm: 0.03, steamFrac: 0.8 };
   const RANGES = { sfera: [25, 90, 'Raggio della pagnotta'], cilindro: [15, 50, 'Raggio del filone'], lastra: [6, 30, 'Metà dello spessore'] };
   const SLIDERS = ['R0', 'Toven', 'steamMin', 'tEnd', 'hydration', 'W', 'PL', 'yeast', 'Tferm', 'bulkH', 'finalH', 'prefFrac', 'prefHyd', 'prefYeast', 'prefH', 'prefT', 'vapF', 'crustPerm', 'steamFrac'];
@@ -2004,7 +2055,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     const warns = f.warnings.slice();
     if (sim.staling.gummy) warns.push("L'amilasi batterica è termostabile: a dosi alte la mollica può diventare gommosa.");
     $('warn').innerHTML = warns.map(w => `<div>${w}</div>`).join('');
-    const pref = p.preferment === 'nessuno' ? 'Impasto diretto' : `${p.preferment === 'biga' ? 'Biga' : 'Poolish'} con il ${nf(p.prefFrac * 100)} % della farina, maturata ${nf(p.prefH)} h a ${nf(p.prefT)} °C`;
+    const pref = p.preferment === 'nessuno' ? 'Impasto diretto' : `${PREF_NAME[p.preferment]} con il ${nf(p.prefFrac * 100)} % della farina, ${p.preferment === 'madre' ? 'rinfrescato' : 'maturata'} ${nf(p.prefH)} h a ${nf(p.prefT)} °C`;
     $('fermText').textContent = `${pref}; ${nf(p.yeast, 2)} % di lievito fresco, lievitazione a ${nf(p.Tferm)} °C. Puntata ${hrs(p.bulkH)}, appretto ${hrs(f.finalH)}${p.autoFinal ? ' (calcolato)' : ''}: in tutto ${hrs(f.totalH)} dall'impasto al forno. L'impasto entra in forno ${f.status}, a ${nf(f.E, 1)} volte il volume iniziale su un massimo di ${nf(f.Emax, 1)}.`;
     const rows = [
       ['Densità', `${nf(f.density)} kg/m³`],
@@ -2012,10 +2063,13 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       ['Zuccheri fermentescibili', `${nf(f.S / 10, 2)} %`],
       ['W effettivo', nf(f.Weff)],
       ['P/L effettivo', nf(f.PLeff, 2)],
-      ['Acidità (indice)', nf(f.A, 2)],
+      ['pH', nf(f.pH, 2)],
+      ['TTA (mL NaOH 0,1 N su 10 g)', nf(f.TTA, 1)],
       ['Proteolisi (indice)', nf(f.D, 2)],
       ['Spinta disponibile η', nf(f.eta, 2)],
     ];
+    if (f.madreStart) rows.push(['Lievito madre maturo: pH', nf(f.madreStart.pH, 2)], ['Lievito madre maturo: TTA', nf(f.madreStart.TTA, 1)]);
+    else if (f.pref) rows.push(['Prefermento maturo: pH', nf(f.pref.pH, 2)], ['Prefermento maturo: TTA', nf(f.pref.TTA, 1)]);
     if (f.pref) rows.push(['Lieviti cresciuti nel prefermento', `×${nf(f.pref.growth, 1)}`], ['Zuccheri rimasti nel prefermento', `${nf(f.pref.S / 10, 2)} %`]);
     $('fermFacts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   }
@@ -2216,6 +2270,13 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       ],
       band: undefined, yFmt: v => `${nf(v, 1)}×`, yTip: v => `${nf(v, 2)}×`, yMin: 1,
       hband: [1 + 0.55 * (Emax[Emax.length - 1] - 1), 1 + 0.9 * (Emax[Emax.length - 1] - 1)],
+    });
+    // acidità dell'impasto
+    chart($('cPH'), {
+      x: tl.map(q => q.t), xFmt: v => `${nf(v, v < 10 ? 1 : 0)} h`,
+      tipX: v => { const q = tl.find(r => r.t >= v - 1e-6) || tl[tl.length - 1]; return `${nf(v, 2)} h · TTA ${nf(q.TTA, 1)} mL`; },
+      series: [{ name: 'pH', color: css('s2'), y: tl.map(q => q.pH) }],
+      yFmt: v => nf(v, 1), yTip: v => nf(v, 2), yMin: 4, yMax: 6.2,
     });
     // distribuzione degli alveoli
     if (sim.bub) {

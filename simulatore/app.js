@@ -18,7 +18,10 @@
     panino: Object.assign({ nome: 'Panino', shape: 'sfera', R0: 40, Toven: 220, oven: 'ventilato', steamMin: 3, tEnd: 18, hydration: 58, W: 220, PL: 0.8, yeast: 2, Tferm: 27, bulkH: 1, autoFinal: true, finalH: 1, enzymes: ['amilasiFungina', 'xilanasiFungina'] }, NOPREF),
     focaccia: Object.assign({ nome: 'Focaccia', shape: 'lastra', R0: 12, Toven: 230, oven: 'statico', steamMin: 0, tEnd: 22, hydration: 75, W: 320, PL: 0.5, yeast: 0.3, Tferm: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: [] }, BIGA),
   };
-  const PREFS = { nessuno: NOPREF, biga: BIGA, poolish: POOLISH };
+  // lievito madre liquido (resa 200) rinfrescato 1:1:1 a 25 °C per 5 h, come in Tolu et al. 2022
+  const MADRE = { preferment: 'madre', prefFrac: 0.2, prefHyd: 1.0, prefYeast: 0.8, prefH: 5, prefT: 25, yeast: 0 };
+  const PREFS = { nessuno: NOPREF, biga: BIGA, poolish: POOLISH, madre: MADRE };
+  const PREF_NAME = { biga: 'Biga', poolish: 'Poolish', madre: 'Lievito madre' };
   const ADV = { vapF: 1, crustPerm: 0.03, steamFrac: 0.8 };
   const RANGES = { sfera: [25, 90, 'Raggio della pagnotta'], cilindro: [15, 50, 'Raggio del filone'], lastra: [6, 30, 'Metà dello spessore'] };
   const SLIDERS = ['R0', 'Toven', 'steamMin', 'tEnd', 'hydration', 'W', 'PL', 'yeast', 'Tferm', 'bulkH', 'finalH', 'prefFrac', 'prefHyd', 'prefYeast', 'prefH', 'prefT', 'vapF', 'crustPerm', 'steamFrac'];
@@ -156,7 +159,7 @@
     const warns = f.warnings.slice();
     if (sim.staling.gummy) warns.push("L'amilasi batterica è termostabile: a dosi alte la mollica può diventare gommosa.");
     $('warn').innerHTML = warns.map(w => `<div>${w}</div>`).join('');
-    const pref = p.preferment === 'nessuno' ? 'Impasto diretto' : `${p.preferment === 'biga' ? 'Biga' : 'Poolish'} con il ${nf(p.prefFrac * 100)} % della farina, maturata ${nf(p.prefH)} h a ${nf(p.prefT)} °C`;
+    const pref = p.preferment === 'nessuno' ? 'Impasto diretto' : `${PREF_NAME[p.preferment]} con il ${nf(p.prefFrac * 100)} % della farina, ${p.preferment === 'madre' ? 'rinfrescato' : 'maturata'} ${nf(p.prefH)} h a ${nf(p.prefT)} °C`;
     $('fermText').textContent = `${pref}; ${nf(p.yeast, 2)} % di lievito fresco, lievitazione a ${nf(p.Tferm)} °C. Puntata ${hrs(p.bulkH)}, appretto ${hrs(f.finalH)}${p.autoFinal ? ' (calcolato)' : ''}: in tutto ${hrs(f.totalH)} dall'impasto al forno. L'impasto entra in forno ${f.status}, a ${nf(f.E, 1)} volte il volume iniziale su un massimo di ${nf(f.Emax, 1)}.`;
     const rows = [
       ['Densità', `${nf(f.density)} kg/m³`],
@@ -164,10 +167,13 @@
       ['Zuccheri fermentescibili', `${nf(f.S / 10, 2)} %`],
       ['W effettivo', nf(f.Weff)],
       ['P/L effettivo', nf(f.PLeff, 2)],
-      ['Acidità (indice)', nf(f.A, 2)],
+      ['pH', nf(f.pH, 2)],
+      ['TTA (mL NaOH 0,1 N su 10 g)', nf(f.TTA, 1)],
       ['Proteolisi (indice)', nf(f.D, 2)],
       ['Spinta disponibile η', nf(f.eta, 2)],
     ];
+    if (f.madreStart) rows.push(['Lievito madre maturo: pH', nf(f.madreStart.pH, 2)], ['Lievito madre maturo: TTA', nf(f.madreStart.TTA, 1)]);
+    else if (f.pref) rows.push(['Prefermento maturo: pH', nf(f.pref.pH, 2)], ['Prefermento maturo: TTA', nf(f.pref.TTA, 1)]);
     if (f.pref) rows.push(['Lieviti cresciuti nel prefermento', `×${nf(f.pref.growth, 1)}`], ['Zuccheri rimasti nel prefermento', `${nf(f.pref.S / 10, 2)} %`]);
     $('fermFacts').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   }
@@ -368,6 +374,13 @@
       ],
       band: undefined, yFmt: v => `${nf(v, 1)}×`, yTip: v => `${nf(v, 2)}×`, yMin: 1,
       hband: [1 + 0.55 * (Emax[Emax.length - 1] - 1), 1 + 0.9 * (Emax[Emax.length - 1] - 1)],
+    });
+    // acidità dell'impasto
+    chart($('cPH'), {
+      x: tl.map(q => q.t), xFmt: v => `${nf(v, v < 10 ? 1 : 0)} h`,
+      tipX: v => { const q = tl.find(r => r.t >= v - 1e-6) || tl[tl.length - 1]; return `${nf(v, 2)} h · TTA ${nf(q.TTA, 1)} mL`; },
+      series: [{ name: 'pH', color: css('s2'), y: tl.map(q => q.pH) }],
+      yFmt: v => nf(v, 1), yTip: v => nf(v, 2), yMin: 4, yMax: 6.2,
     });
     // distribuzione degli alveoli
     if (sim.bub) {

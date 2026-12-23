@@ -57,6 +57,10 @@ Simulata a passi di 2 minuti prima dell'infornata. I lieviti consumano gli zucch
 
 Biga e poolish maturano a parte, con lievito, acqua, tempo e temperatura propri. Portano lieviti moltiplicati, zuccheri residui, acidità (maglia un po' più tenace) e proteolisi (più estensibile): W e P/L effettivi cambiano di conseguenza.
 
+### pH e TTA
+
+L'acido prodotto (mmol per kg di farina) viene dai lieviti (poco) e dai batteri lattici del lievito madre (molto). Il pH segue il tampone della farina, `pH = 3,5 + (pH0 − 3,5)/(1 + a/40)`; la TTA è in mL di NaOH 0,1 N per 10 g di impasto fino a pH 8,5. Il lievito madre è rinfrescato 1:1:1 alle condizioni scelte fino a regime. Costanti tarate su Tolu et al. 2022 (lievito madre liquido di semola, resa 200: pH 4,0–4,7, TTA 5,5–9).
+
 ### Alveoli: popolazione di bolle
 
 Il modello segue 3000 bolle (Monte Carlo), partendo da una log-normale di nuclei d'aria (mediana 80 µm). Il gas va alle bolle in proporzione al raggio e all'apporto locale di CO₂, meno la sovrapressione di Laplace. Le bolle si fondono quando la frazione di gas supera il 50 %: più spesso con molta acqua, proteolisi e farina debole, e le bolle grandi, con più superficie, si fondono di più. Ne nasce una distribuzione con una coda di alveoli grandi. La formatura spezza le bolle più grosse; in forno le bolle si espandono come il gas della mollica e si fondono ancora fino al blocco della crosta. Il simulatore riporta D10/D50/D90 in numero e Dv50/Dv90 in volume. La sezione disegnata usa il principio di Delesse (frazione di area = frazione di volume) e il diametro apparente delle sfere tagliate a caso.
@@ -79,6 +83,7 @@ Con i valori predefiniti, una pagnotta di 6 cm di raggio a 230 °C arriva a 96 �
 - Purlis & Salvadori (2009), *Bread baking as a moving boundary problem*, J. Food Eng. 91; *Modelling the browning of bread during baking*, Food Res. Int. 42.
 - Zhang & Datta (2006), *Mathematical modeling of bread baking process*, J. Food Eng. 75.
 - Zanoni, Peri & Pierucci (1993), J. Food Eng. 19; Zanoni, Peri & Bruno (1995), LWT 28.
+- Tolu et al. (2022), *Dynamics of microbiota in three backslopped liquid sourdoughs…*, Fermentation 8, 571. https://www.mdpi.com/2311-5637/8/10/571
 - Chiotellis & Campbell (2003), *Proving of bread dough I e II*, Food Bioprod. Process. 81; Shah et al. (1998), Food Bioprod. Process. 76.
 - van Vliet (2008), J. Cereal Sci. 48; Goesaert et al. (2005), Trends Food Sci. Technol. 16.
 - Thorvaldsson & Janestad (1999), J. Food Eng. 40; Broyart et al. (1998), J. Food Eng. 35; Rosso et al. (1993), J. Theor. Biol. 162.
