@@ -131,7 +131,7 @@
   const L0 = 78, LINF = 18;
   const COLOR_PATH = [
     [0.00, 78, 1.5, 18],
-    [0.22, 68, 8, 31],
+    [0.2275, 64.35, 11.0, 34.7],   // misurato: crosta di pane bianco, media di 3 (Verbeke et al. 2024, Foods 13:2582, dati Zenodo 13341839)
     [0.42, 57, 14, 34],
     [0.60, 46, 16, 29],
     [0.78, 35, 13, 19],
