@@ -462,7 +462,7 @@
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { staticFor = null; if (sim) show(true); });
 
   // ---- avvio --------------------------------------------------------------------
-  $('enzList').innerHTML = M.ENZYMES.map(z => `<label class="enz"><input type="checkbox" id="enz-${z.id}" value="${z.id}"><b>${esc(z.nome)} · <span style="font-weight:500">${esc(z.gruppo)}</span></b><span>${esc(z.azione)}</span><i>Es. ${esc(z.esempi)}</i></label>`).join('');
+  $('enzList').innerHTML = M.ENZYMES.map(z => `<label class="enz" title="${esc(z.azione)}"><input type="checkbox" id="enz-${z.id}" value="${z.id}"><b>${esc(z.nome)} · <span style="font-weight:500">${esc(z.gruppo)}</span></b><span>${esc(z.azione)}</span><i>Es. ${esc(z.esempi)}</i></label>`).join('');
   let init = Object.assign({}, ADV, PRESETS.pagnotta);
   try {
     const sv = JSON.parse(localStorage.getItem(KEY) || 'null');

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulatore di cottura del pane</title>
-<meta name="claude:search" content="Simulatore fisico della cottura del pane al forno: scegli forma, dimensione, temperatura, tipo di forno, vapore e idratazione e guarda il pane cuocere. Un forno disegnato interamente da codice mostra l'esterno e la sezione del pane, con alveoli e crosta che si colorano secondo il modello. Grafici di temperatura, umidità, calo peso, volume e colore spiegano trasferimento di calore e di massa, gelatinizzazione e reazione di Maillard.">
+<meta name="claude:search" content="Simulatore fisico della cottura di una pagnotta: imposti peso, forno, vapore, farina, lievitazione, prefermenti e lievito madre, enzimi, e vedi subito il pane disegnato da codice con crosta e alveoli. Cruscotto con impostazioni a sinistra e grafici di temperatura, umidità, volume, pH, alveoli, colore e raffermamento a destra.">
 <script>
 // Se qualcosa si rompe, lo si dice nella pagina invece di lasciarla ferma.
 (function () {
@@ -88,8 +88,6 @@ a{color:var(--accent)}
 header{padding:22px 0 14px}
 header p{margin:8px 0 0;color:var(--ink2);max-width:70ch}
 #finding{color:var(--ink);font-weight:500}
-.hero{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
-@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
 .stage{background:var(--oven);border-radius:16px;overflow:hidden}
 #scene{display:block;width:100%;height:clamp(300px,40vw,520px)}
 .timeline{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#24150f;color:#f3e6d6;flex-wrap:wrap}
@@ -122,8 +120,6 @@ button:hover{border-color:var(--accent)}
 .enz i{grid-column:2;font-size:12px;color:var(--ink2);font-style:normal;opacity:.85}
 .warn{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#fff1e6,#3a2217);border:1px solid light-dark(#f1c7a8,#6b3a22);font-size:14px}
 .warn:empty{display:none}
-.ferm{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
-@media(max-width:760px){.ferm{grid-template-columns:minmax(0,1fr)}}
 .facts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px;margin:0}
 .facts dt{color:var(--ink2)}.facts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
@@ -164,30 +160,62 @@ th:first-child,td:first-child{text-align:left}
 footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+
+/* cruscotto: impostazioni a sinistra, risultati e grafici a destra */
+html,body{height:100%}
+.app{display:grid;grid-template-columns:minmax(0,1fr)}
+.side{padding:14px 16px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.side h1{font-size:22px;margin:0 0 8px}
+.dash{padding:12px clamp(16px,2vw,24px) 24px}
+#finding{margin:0 0 10px;font-size:15px;color:var(--ink2)}
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:12px}
+.chart{border:1px solid var(--line);padding:10px 12px 6px}
+.chart h3{font-size:15px;margin-bottom:2px}
+.chart p{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chart svg{height:160px}
+.chart.wide{grid-column:span 2}
+.facts-card p{-webkit-line-clamp:5}
+.facts{font-size:13px;gap:2px 10px}
+.kpis{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.kpi{padding:8px 10px}
+.kpi b{font-size:clamp(18px,1.6vw,22px)}
+@media(min-width:700px){
+  .app{grid-template-columns:280px minmax(0,1fr);height:100%}
+  .side{overflow-y:auto;border-bottom:0;border-right:1px solid var(--line)}
+  .dash{overflow-y:auto}
+}
+@media(max-width:699px){
+  /* telefono: il forno resta in alto mentre si cambiano le impostazioni */
+  .dash,.top{display:contents}
+  .stage{order:-1;position:sticky;top:0;z-index:5;border-radius:0}
+  #scene{height:30vh}
+  .dash>#finding,.top>.sum,.dash>.charts,.dash>details{margin-inline:16px}
+  .dash>#finding{margin-top:12px}
+}
+@media(min-width:1000px){
+  .app{grid-template-columns:330px minmax(0,1fr);height:100%}
+  .side{overflow-y:auto;border-bottom:0;border-right:1px solid var(--line)}
+  .dash{overflow-y:auto}
+  .top{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+  #scene{height:clamp(260px,38vh,420px)}
+}
+.side h1{font-size:19px;line-height:1.15}
+.side .ctl{margin:2px 0}.side .ctl input[type=range]{height:26px}
+.side details{margin-top:4px}.side .enz span,.side .enz i{display:none}.side .enz{padding:3px 0}
+.kpi span{display:block;line-height:1.3}
+.charts{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.chart svg{height:140px}
+@media(min-width:1000px){#scene{height:clamp(240px,34vh,380px)}}
+@media(max-width:640px){.chart.wide{grid-column:auto}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>Simulatore di cottura del pane</h1>
-    <p id="finding">Calcolo in corso…</p>
-  </header>
-
-  <section class="hero" aria-label="Forno e controlli">
-    <div class="stage">
-      <canvas id="scene" role="img" aria-label="Il pane nel forno: vista esterna e sezione"></canvas>
-      <div class="timeline">
-        <button id="play" type="button" aria-label="Avvia la cottura">▶ Cuoci</button>
-        <input id="time" type="range" min="0" max="100" value="100" step="1" aria-label="Istante della cottura">
-        <span id="tread">0:00</span>
-        <select id="speed" aria-label="Velocità">
-          <option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option><option value="240">240×</option>
-        </select>
-      </div>
-    </div>
-
-    <form class="panel" id="controls" autocomplete="off">
+<div class="app">
+<aside class="side" aria-label="Impostazioni">
+  <h1>Simulatore di cottura del pane</h1>
+    <form id="controls" autocomplete="off">
       <div class="ctl"><label for="mass">Peso dell'impasto</label><output id="masso"></output><input id="mass" type="range" min="200" max="1500" step="50" value="500"></div>
       <div class="ctl"><label for="Toven">Temperatura del forno</label><output id="Toveno"></output><input id="Toven" type="range" min="160" max="280" step="5" value="230"></div>
       <div class="ctl"><label for="oven">Tipo di forno</label><select id="oven">
@@ -201,7 +229,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
         <div class="ctl"><label for="PL">Rapporto P/L della farina</label><output id="PLo"></output><input id="PL" type="range" min="0.2" max="2" step="0.05" value="0.55"></div>
         <p class="small" style="margin:0 0 6px">W alto: la maglia trattiene più gas e regge più acqua. P/L basso: impasto estensibile, cresce di più in forno.</p>
       </details>
-      <details>
+      <details open>
         <summary>Lievitazione</summary>
         <div class="ctl"><label for="yeast">Lievito di birra fresco (% sulla farina)</label><output id="yeasto"></output><input id="yeast" type="range" min="0" max="4" step="0.05" value="0.8"></div>
         <div class="ctl"><label for="Tferm">Temperatura di lievitazione</label><output id="Tfermo"></output><input id="Tferm" type="range" min="4" max="35" step="1" value="26"></div>
@@ -210,7 +238,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
         <div class="ctl"><label for="finalH">Appretto</label><output id="finalHo"></output><input id="finalH" type="range" min="0.25" max="24" step="0.25" value="1"></div>
         <p class="small" style="margin:0 0 6px">Lievito secco: circa un terzo del fresco.</p>
       </details>
-      <details>
+      <details open>
         <summary>Prefermento</summary>
         <div class="ctl"><label for="preferment">Tipo</label><select id="preferment"><option value="nessuno">Nessuno (diretto)</option><option value="biga">Biga</option><option value="poolish">Poolish</option><option value="madre">Lievito madre</option></select></div>
         <div class="pref">
@@ -221,7 +249,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
           <div class="ctl"><label for="prefT">Temperatura di maturazione</label><output id="prefTo"></output><input id="prefT" type="range" min="4" max="30" step="1" value="18"></div>
         </div>
       </details>
-      <details>
+      <details open>
         <summary>Enzimi e acido ascorbico</summary>
         <p class="small" style="margin:0 0 6px">Effetto a dose tipica, senza dosaggi. Gli effetti sono stime basate sul meccanismo d'azione.</p>
         <div id="enzList"></div>
@@ -235,44 +263,48 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       </details>
       <p class="small" style="margin:10px 0 0"><button type="button" id="reset">Ripristina</button></p>
     </form>
+</aside>
+<main class="dash">
+  <p id="finding">Calcolo in corso…</p>
+  <section class="top" aria-label="Forno e risultati">
+    <div class="stage">
+      <canvas id="scene" role="img" aria-label="Il pane nel forno: vista esterna e sezione"></canvas>
+      <div class="timeline">
+        <button id="play" type="button" aria-label="Avvia la cottura">▶ Cuoci</button>
+        <input id="time" type="range" min="0" max="100" value="100" step="1" aria-label="Istante della cottura">
+        <span id="tread">0:00</span>
+        <select id="speed" aria-label="Velocità">
+          <option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option><option value="240">240×</option>
+        </select>
+      </div>
+    </div>
+    <div class="sum">
+      <div class="warn" id="warn" role="status"></div>
+      <div class="kpis" id="kpis" aria-live="polite"></div>
+      <p class="small" style="margin:6px 0 0">* stima: dipende da almeno una costante senza fonte verificata (vedi "Da dove vengono i numeri"). I valori senza * sono verificati su dati di letteratura.</p>
+    </div>
   </section>
-
-  <div class="warn" id="warn" role="status"></div>
-  <div class="kpis" id="kpis" aria-live="polite"></div>
-  <p class="note-star" style="margin:6px 0 0;font-size:13px;color:var(--muted,#666)">* stima: il valore dipende da almeno una costante senza fonte verificata (vedi "Da dove vengono i numeri").</p>
-</div>
-
-<section class="wrap" aria-labelledby="fermTitle" style="padding-bottom:22px">
-  <h2 id="fermTitle">Lievitazione</h2>
-  <p id="fermText" style="margin:0 0 12px;max-width:80ch"></p>
-  <div class="ferm">
-    <div class="chart" style="border:1px solid var(--line)">
-      <h3>Volume dell'impasto</h3>
-      <p>Rispetto all'impasto appena fatto. La linea tratteggiata è il massimo che la maglia trattiene (dipende da W e idratazione); la fascia è il punto giusto per infornare.</p>
-      <svg id="cE"></svg>
-    </div>
-    <div class="panel">
-      <h3>Impasto all'infornata</h3>
-      <dl class="facts" id="fermFacts"></dl>
-      <p style="margin:8px 0 0;font-size:13px">I valori senza * sono verificati su dati di letteratura; * indica una stima.</p>
-    </div>
-    <div class="chart" style="border:1px solid var(--line)">
-      <h3>Acidità dell'impasto</h3>
-      <p>pH durante la lievitazione (passa il puntatore per la TTA). Lieviti di birra: pochi acidi; lievito madre: acido lattico e acetico dei batteri lattici.</p>
-      <svg id="cPH"></svg>
-    </div>
-  </div>
-</section>
-
-<section class="band" aria-label="Grafici">
-  <div class="wrap">
-    <h2 id="chartsTitle">Dentro il pane, minuto per minuto</h2>
-    <div class="charts">
+  <section class="charts" aria-label="Grafici">
       <div class="chart wide">
         <h3>Temperature</h3>
-        <p>Il cuore resta sotto 100 °C finché c'è acqua da evaporare; la crosta secca invece si avvicina al forno. Clicca per spostarti nel tempo.</p>
+        <p>Il cuore resta sotto 100 °C finché c'è acqua da evaporare; la crosta si avvicina al forno. Clicca per spostarti nel tempo.</p>
         <div class="legend" id="lgT"></div>
         <svg id="cT"></svg>
+      </div>
+      <div class="chart">
+        <h3>Volume dell'impasto in lievitazione</h3>
+        <p>Rispetto all'impasto appena fatto. Tratteggio: massimo che la maglia trattiene; fascia: punto giusto per infornare.</p>
+        <svg id="cE"></svg>
+      </div>
+      <div class="chart">
+        <h3>Acidità dell'impasto</h3>
+        <p>pH durante la lievitazione (puntatore: TTA). Lievito di birra: pochi acidi; lievito madre: acidi dei batteri lattici.</p>
+        <svg id="cPH"></svg>
+      </div>
+      <div class="chart facts-card">
+        <h3>Impasto all'infornata</h3>
+        <p id="fermText"></p>
+        <dl class="facts" id="fermFacts"></dl>
       </div>
       <div class="chart">
         <h3>Profilo di temperatura adesso</h3>
@@ -281,35 +313,41 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       </div>
       <div class="chart">
         <h3>Profilo di umidità adesso</h3>
-        <p>Acqua in % sul peso umido: la mollica resta umida, il fronte di evaporazione avanza.</p>
+        <p>Acqua in % sul peso umido: il fronte di evaporazione avanza.</p>
         <svg id="cXr"></svg>
       </div>
       <div class="chart">
         <h3>Distribuzione degli alveoli</h3>
-        <p>Frazione del volume di gas per classe di diametro: all'infornata e a fine cottura, dopo l'espansione e la fusione dei film.</p>
+        <p>Frazione del volume di gas per diametro, all'infornata e a fine cottura.</p>
         <div class="legend"><span style="--c:var(--s3)">All'infornata</span><span style="--c:var(--s1)">A fine cottura</span></div>
         <svg id="cB"></svg>
       </div>
       <div class="chart">
+        <h3>Calo peso</h3>
+        <p>% della massa iniziale.</p>
+        <svg id="cWL"></svg>
+      </div>
+      <div class="chart">
+        <h3>Volume in forno</h3>
+        <p>Rispetto all'impasto infornato.</p>
+        <svg id="cV"></svg>
+      </div>
+      <div class="chart">
+        <h3>Colore della crosta</h3>
+        <p>Luminosità L* (più basso = più scuro).</p>
+        <svg id="cL"></svg>
+      </div>
+      <div class="chart">
         <h3>Raffermamento</h3>
-        <p>Durezza relativa della mollica nei giorni successivi, a 20 °C (retrogradazione dell'amido).</p>
+        <p>Durezza relativa della mollica nei giorni successivi, a 20 °C.</p>
         <svg id="cS"></svg>
       </div>
-      <div class="chart wide">
-        <div class="mini">
-          <div><h3>Calo peso</h3><p>% della massa iniziale</p><svg id="cWL"></svg></div>
-          <div><h3>Volume</h3><p>rispetto all'impasto infornato</p><svg id="cV"></svg></div>
-          <div><h3>Colore della crosta</h3><p>Luminosità L* (più basso = più scuro)</p><svg id="cL"></svg></div>
-        </div>
-      </div>
-    </div>
+  </section>
     <details class="panel" style="margin-top:16px">
       <summary>Dati in tabella</summary>
       <p><button type="button" id="copyCsv">Copia CSV</button> <span class="small" id="copyMsg"></span></p>
       <div class="scroll"><table class="stack" id="table"></table></div>
     </details>
-  </div>
-</section>
 
 <section class="how wrap" aria-labelledby="howTitle">
   <h2 id="howTitle">Il modello fisico</h2>
@@ -354,8 +392,8 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
       <div class="eq">dC/dt = q(T) f(h) Y · S/(K<sub>s</sub> + S),  dS/dt = k<sub>am</sub>(T) A<sub>d</sub> − (dC/dt) / γ<sub>CO2</sub></div>
       <p>La CO<sub>2</sub> prima si scioglie nell'acqua, poi gonfia le bolle. Il volume che la maglia trattiene dipende da W e dall'idratazione: oltre l'assorbimento della farina (circa 48 % + 0,9 W/1000) cala. Oltre il massimo il gas sfugge e l'impasto cede. Alla formatura si perde il 70 % del gas; in appretto calcolato si inforna al 75 % della capacità.</p>
       <div class="eq">E<sub>max</sub> = 1 + 2 (W/250)<sup>0,7</sup> · max(0,55; 1 − 1,5·eccesso d'acqua)</div>
-      <p>L'acidità si calcola come acido prodotto per kg di farina: pochi acidi dai lieviti (circa 1,2 mmol per g di zucchero fermentato), molti dai batteri lattici del lievito madre, che crescono e acidificano più lentamente sotto pH 4,5 e si fermano verso 3,8. Il pH segue il potere tampone della farina; la TTA sono i mL di NaOH 0,1 N per portare 10 g di impasto a pH 8,5.</p>
-      <div class="eq">pH = 3,5 + (pH<sub>0</sub> − 3,5) / (1 + a/40),  TTA = (25 + a) / (10 (1 + h))</div>
+      <p>L'acidità si calcola come acido prodotto per kg di farina: pochi acidi dai lieviti (circa 1,2 mmol per g di zucchero fermentato), molti dai batteri lattici del lievito madre, che crescono e acidificano più lentamente sotto pH 4,5 e si fermano verso 3,4. Il pH segue il potere tampone della farina; la TTA sono i mL di NaOH 0,1 N per portare 10 g di impasto a pH 8,5.</p>
+      <div class="eq">pH = 3,5 + (6,5 − 3,5) / (1 + a/40),  TTA = (25 + a) / (10 (1 + h))</div>
       <p>Le costanti sono tarate su un lievito madre liquido di semola (resa 200, rinfreschi 1:1:1): a regime pH 4,0–4,7 e TTA 5,5–9 (Tolu et al. 2022). Il lievito madre del simulatore è rinfrescato ripetutamente alle condizioni scelte finché la sua acidità non si stabilizza.</p>
       <p>Biga e poolish maturano a parte, con il loro lievito, la loro acqua e la loro temperatura. Portano nell'impasto lieviti già moltiplicati, zuccheri residui, acidità (rinforza un po' la maglia) e proteolisi (la rende più estensibile). La biga, asciutta, matura lenta e acidifica poco; il poolish, liquido, lavora più in fretta e distende di più il glutine.</p>
     </div>
@@ -452,6 +490,8 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
   <p class="small">Gli abbinamenti fra i link ScienceDirect forniti e i titoli sono dedotti dagli identificativi e non sono stati verificati sulle pagine. Non è stato possibile leggere le pagine originali.</p>
 </section>
 <footer class="wrap">Tutto è generato dal codice: modello numerico, forno, pane, alveoli e grafici. Nessuna immagine esterna.</footer>
+</main>
+</div>
 
 <script src="model.js?v=9"></script>
 <script>__mark("modello " + typeof BreadModel)</script>
