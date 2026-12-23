@@ -479,7 +479,9 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">Acidi prodotti dai lieviti, crescita dei batteri lattici, limite del tampone</td><td data-l="Valore">1,2 mmol/g; 0,55 h⁻¹; Tmin 4 e Tmax 42 °C; pH 3,5; acidità della farina 25 mmol/kg *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Conversione P/L → spinta in forno, capacità di espansione da W e idratazione, assorbimento dell&#x27;acqua</td><td data-l="Valore">formule empiriche mie *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Formatura e appretto</td><td data-l="Valore">30 % del gas trattenuto; infornata al 75 % della capacità; collasso *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Bolle: dispersione iniziale e locale, coalescenza, Laplace</td><td data-l="Valore">σ 0,5 e 0,45; 10 h⁻¹ e 120 h⁻¹; 3·10⁻¹⁵ *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Bolle: dispersione iniziale e locale, coalescenza in lievitazione, Laplace</td><td data-l="Valore">σ 0,5 e 0,45; 10 h⁻¹; 3·10⁻¹⁵ *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Coalescenza delle bolle in forno</td><td data-l="Valore">75 h⁻¹ (prima 120, stimata) *</td><td data-l="Fonte">tarata: area media degli alveoli in sezione 0,11 mm² nel pane in cassetta a 215 °C per 24 min (misurati 0,07–0,16 mm², Vandenbosch et al. 2026). Ricetta del dataset non completa: acqua e farina ipotizzate</td></tr>
+        <tr><td data-l="Grandezza">Colore della crosta: velocità (verifica)</td><td data-l="Valore">pani da 60 g senza vapore: 200 °C 60 min L* 64,5 misurato, 63,5 modello; 225 °C 50 min L* 44,1 misurato, 47,6 modello</td><td data-l="Fonte">Giovanelli &amp; Cappa 2021 (Foods 10, 417), pani in stampo; il modello usa una pagnotta da 60 g. Anche il calo di peso misurato (36–38 %) è più alto del modello (25 %): stampo, forma e raffreddamento diversi</td></tr>
         <tr><td data-l="Grandezza">Acqua e vapore nella mollica</td><td data-l="Valore">diffusività 8·10⁻¹⁰ m²/s; permeabilità della crosta 0,03 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Blocco dell&#x27;espansione</td><td data-l="Valore">crosta rigida 3 mm; mollica fissata con gelatinizzazione al 60 % *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Imbrunimento e colore: velocità</td><td data-l="Valore">A 3,2·10⁶, Ea 90 kJ/mol; percorso di colore L*a*b* da 78 a 18, tranne il punto misurato *</td><td data-l="Fonte">stima</td></tr>
@@ -534,6 +536,7 @@ html,body{height:100%}
     <li>Urien C., Legrand J., Montalent P., Casaregola S., Sicard D. Fungal species diversity in French bread sourdoughs made of organic wheat flour. <i>Frontiers in Microbiology</i>. Dati: Zenodo 1472295.</li>
     <li>Verdonck C., Lambrechts E., Pradal I., De Vuyst L. (2025). Dataset: sourdough starter culture and breadmaking process impact wholemeal bread characteristics. Zenodo 15209604.</li>
     <li>Vandenbosch S., Dewispelaere C., Verdonck C., Simmonds S. et al. (2026). Dataset: yeast strains with varying oven rise performance show distinct effects on dough gas cell stability and bread crumb structure. Zenodo 20120702.</li>
+    <li>Giovanelli G., Cappa C. (2021). 5-Hydroxymethylfurfural formation in bread as a function of heat treatment intensity: correlations with browning indices. <i>Foods</i> 10, 417.</li>
     <li>Tolu V., Fraumene C., Carboni A., Loddo A., Sanna M., Fois S., Roggio T., Catzeddu P. (2022). Dynamics of microbiota in three backslopped liquid sourdoughs that were triggered with the same starter strains. <i>Fermentation</i> 8, 571. <a href="https://www.mdpi.com/2311-5637/8/10/571">mdpi.com</a></li>
     <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
   </ul>
@@ -736,7 +739,7 @@ html,body{height:100%}
     prefH: 16,             // h maturazione del prefermento
     prefT: 18,             // °C maturazione del prefermento
     coalK: 10,             // 1/h costante di coalescenza delle bolle in lievitazione
-    coalOven: 120,         // 1/h coalescenza in forno (rottura dei film durante l'espansione)
+    coalOven: 75,          // 1/h coalescenza in forno: tarata sugli alveoli di pane in cassetta (area media 0,07–0,16 mm², Vandenbosch et al. 2026, Zenodo 20120702)
     enzymes: [],           // id della tabella ENZYMES
     acrA: 1.2e9, acrEa: 120e3,           // formazione di acrilammide (indice relativo)
     tEnd: 40 * 60,         // s

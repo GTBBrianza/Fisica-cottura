@@ -189,7 +189,7 @@
     prefH: 16,             // h maturazione del prefermento
     prefT: 18,             // °C maturazione del prefermento
     coalK: 10,             // 1/h costante di coalescenza delle bolle in lievitazione
-    coalOven: 120,         // 1/h coalescenza in forno (rottura dei film durante l'espansione)
+    coalOven: 75,          // 1/h coalescenza in forno: tarata sugli alveoli di pane in cassetta (area media 0,07–0,16 mm², Vandenbosch et al. 2026, Zenodo 20120702)
     enzymes: [],           // id della tabella ENZYMES
     acrA: 1.2e9, acrEa: 120e3,           // formazione di acrilammide (indice relativo)
     tEnd: 40 * 60,         // s
