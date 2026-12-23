@@ -292,6 +292,7 @@
     yAcY: 1.2,          // mmol di acidi per g di zucchero fermentato dai lieviti
     kLA: 110,           // mmol/(kg farina · h): acidificazione dei batteri lattici al massimo
     muL: 0.55,          // 1/h crescita dei batteri lattici all'ottimo
+    pHstop: 3.4,        // pH a cui i batteri lattici smettono di acidificare (3,4–3,9 dopo 48 h, Bartkiene et al. 2017 in Ceresino et al. 2024)
     air0: 0.06,         // frazione d'aria inglobata dall'impastamento
     keepDegas: 0.3,     // frazione di gas che resta dopo la formatura
     target: 0.75,       // appretto "al punto giusto": 75 % della capacità di espansione
@@ -335,7 +336,7 @@
     if (st.L > 0) {
       const pH = phOf(st.Ac), fT = ctmi(T, 4, 32, 42);   // Topt 32 °C L. sanfranciscensis (Brandt et al. 2004); Tmin e Tmax non verificati
       st.L += FERM.muL * fT * clampN((pH - 3.9) / 1.1, 0, 1) * Sm * st.L * (1 - st.L) * dt;
-      const la = FERM.kLA * fT * clampN((pH - 3.8) / 0.8, 0, 1) * (0.6 + 0.4 * clampN(h, 0, 1.2)) * st.L * Sm * dt;
+      const la = FERM.kLA * fT * clampN((pH - FERM.pHstop) / (4.6 - FERM.pHstop), 0, 1) * (0.6 + 0.4 * clampN(h, 0, 1.2)) * st.L * Sm * dt;
       st.S = Math.max(0, st.S - la / 11);                // 11 mmol di acido lattico per g di zucchero
       acid += la;
     }

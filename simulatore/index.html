@@ -404,6 +404,8 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
         <tr><td data-l="Grandezza">Solubilità della CO₂ nell&#x27;acqua</td><td data-l="Valore">0,76 L/L a 25 °C, −2,5 %/°C</td><td data-l="Fonte">Legge di Henry (valori tabulati)</td></tr>
         <tr><td data-l="Grandezza">Bolle dopo l&#x27;impastamento: mediana</td><td data-l="Valore">44 µm di diametro</td><td data-l="Fonte">Koksel et al. (2016), microtomografia a raggi X</td></tr>
         <tr><td data-l="Grandezza">Batteri lattici: temperatura ottimale, pH minimo di crescita</td><td data-l="Valore">32 °C; pH 3,9</td><td data-l="Fonte">Brandt, Hammes &amp; Gänzle (2004); Gänzle et al. (1998)</td></tr>
+        <tr><td data-l="Grandezza">pH a cui i batteri lattici smettono di acidificare</td><td data-l="Valore">3,4</td><td data-l="Fonte">Bartkiene et al. 2017, in Ceresino et al. (2024): pH 3,4–3,9 dopo 48 h</td></tr>
+        <tr><td data-l="Grandezza">Verifica del lievito madre</td><td data-l="Valore">resa 160, 30 °C, 8 h: pH 4,0–4,3</td><td data-l="Fonte">Arora et al., in Gobbetti &amp; Rizzello (2024)</td></tr>
         <tr><td data-l="Grandezza">pH e TTA del lievito madre (tampone, velocità di acidificazione)</td><td data-l="Valore">Kb 40 mmol/kg, kLA 110 mmol/(kg h)</td><td data-l="Fonte">Tarati da me sui dati di Tolu et al. (2022)</td></tr>
         <tr><td data-l="Grandezza">Umidità della farina</td><td data-l="Valore">14 %</td><td data-l="Fonte">Valore tipico, sotto il limite di legge del 14,5 %</td></tr>
     </tbody>
@@ -457,6 +459,8 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     <li>Koksel F., Aritan S., Strybulevych A., Page J.H., Scanlon M.G. (2016). The bubble size distribution and its evolution in non-yeasted wheat flour doughs investigated by synchrotron X-ray microtomography. <i>Food Research International</i> 80, 12–18.</li>
     <li>Gänzle M.G., Ehmann M., Hammes W.P. (1998). Modeling of growth of Lactobacillus sanfranciscensis and Candida milleri in response to process parameters of sourdough fermentation. <i>Applied and Environmental Microbiology</i> 64, 2616–2623. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC106434/">pmc.ncbi.nlm.nih.gov</a></li>
     <li>Brandt M.J., Hammes W.P., Gänzle M.G. (2004). Effects of process parameters on growth and metabolism of Lactobacillus sanfranciscensis and Candida humilis during rye sourdough fermentation. <i>European Food Research and Technology</i> 218, 333–338.</li>
+    <li>Gobbetti M., Rizzello C.G. (a cura di) (2024). <i>Basic Methods and Protocols on Sourdough</i>. Humana, New York.</li>
+    <li>Berger Ceresino E., Juodeikiene G. et al. (a cura di) (2024). <i>Sourdough Microbiota and Starter Cultures for Industry</i>. Springer Nature, Cham.</li>
     <li>Tolu V., Fraumene C., Carboni A., Loddo A., Sanna M., Fois S., Roggio T., Catzeddu P. (2022). Dynamics of microbiota in three backslopped liquid sourdoughs that were triggered with the same starter strains. <i>Fermentation</i> 8, 571. <a href="https://www.mdpi.com/2311-5637/8/10/571">mdpi.com</a></li>
     <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
   </ul>
@@ -759,6 +763,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     yAcY: 1.2,          // mmol di acidi per g di zucchero fermentato dai lieviti
     kLA: 110,           // mmol/(kg farina · h): acidificazione dei batteri lattici al massimo
     muL: 0.55,          // 1/h crescita dei batteri lattici all'ottimo
+    pHstop: 3.4,        // pH a cui i batteri lattici smettono di acidificare (3,4–3,9 dopo 48 h, Bartkiene et al. 2017 in Ceresino et al. 2024)
     air0: 0.06,         // frazione d'aria inglobata dall'impastamento
     keepDegas: 0.3,     // frazione di gas che resta dopo la formatura
     target: 0.75,       // appretto "al punto giusto": 75 % della capacità di espansione
@@ -802,7 +807,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     if (st.L > 0) {
       const pH = phOf(st.Ac), fT = ctmi(T, 4, 32, 42);   // Topt 32 °C L. sanfranciscensis (Brandt et al. 2004); Tmin e Tmax non verificati
       st.L += FERM.muL * fT * clampN((pH - 3.9) / 1.1, 0, 1) * Sm * st.L * (1 - st.L) * dt;
-      const la = FERM.kLA * fT * clampN((pH - 3.8) / 0.8, 0, 1) * (0.6 + 0.4 * clampN(h, 0, 1.2)) * st.L * Sm * dt;
+      const la = FERM.kLA * fT * clampN((pH - FERM.pHstop) / (4.6 - FERM.pHstop), 0, 1) * (0.6 + 0.4 * clampN(h, 0, 1.2)) * st.L * Sm * dt;
       st.S = Math.max(0, st.S - la / 11);                // 11 mmol di acido lattico per g di zucchero
       acid += la;
     }

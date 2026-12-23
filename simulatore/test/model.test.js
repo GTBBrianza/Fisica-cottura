@@ -151,3 +151,11 @@ test('pH e TTA: lievito di birra acidifica poco, lievito madre come in Tolu et a
   assert.ok(m.pH < dir.pH - 0.8 && m.TTA > 2 * dir.TTA);
   assert.ok(m.finalH < 12, 'appretto con lievito madre ' + m.finalH);
 });
+
+test('lievito madre: protocollo Gobbetti & Rizzello 2024 e acidificazione lunga', () => {
+  const m = o => F(Object.assign({ preferment: 'madre', prefFrac: 0.2, prefYeast: 0.8, yeast: 0 }, o)).madreStart;
+  const g = m({ prefHyd: 0.6, prefT: 30, prefH: 8 });          // resa 160, 30 °C, 8 h: pH 4,0–4,3
+  assert.ok(g.pH >= 4.0 && g.pH <= 4.3, 'pH ' + g.pH);
+  const l = m({ prefHyd: 1, prefT: 30, prefH: 48 });           // 48 h: pH 3,4–3,9
+  assert.ok(l.pH >= 3.4 && l.pH <= 3.9, 'pH 48 h ' + l.pH);
+});
