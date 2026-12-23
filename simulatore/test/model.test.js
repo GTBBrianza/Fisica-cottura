@@ -176,3 +176,10 @@ test('pieghe e formatura: le pieghe salvano un impasto molto idratato, la format
   const en = F({ shaping: 'energica' }), de = F({ shaping: 'delicata' });
   assert.ok(de.finalH < en.finalH, 'con più gas trattenuto l\'appretto è più breve');
 });
+
+test('autolisi: impasto più forte ed estensibile, più zuccheri; troppo lunga indebolisce', () => {
+  const no = F({}), a60 = F({ autoPct: 100, autoMin: 60 }), a240 = F({ autoPct: 100, autoMin: 240 });
+  assert.ok(a60.Weff > no.Weff && a60.PLeff < no.PLeff);
+  assert.ok(a240.Weff < a60.Weff, 'oltre 90 min la proteolisi indebolisce');
+  assert.ok(a60.autolysis.dS > 0);
+});

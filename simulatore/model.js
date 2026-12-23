@@ -177,6 +177,8 @@
     Tproof: null,          // °C appretto (anche temperatura dell'impasto all'infornata)
     bulkH: 1.5,            // h puntata
     folds: 0,              // pieghe durante la puntata
+    autoPct: 0,            // % della farina in autolisi
+    autoMin: 0,            // min di autolisi
     shaping: 'normale',    // formatura: energica, normale, delicata
     autoFinal: true,       // appretto fino al punto giusto
     finalH: 1,             // h appretto se non automatico
@@ -305,6 +307,11 @@
     // pieghe in puntata (stime): ogni piega fa uscire un po' di gas senza spezzare le bolle e
     // organizza la maglia, che trattiene più gas; l'effetto si satura dopo 3–4 pieghe
     foldKeep: 0.85, foldEmax: 0.15, foldN0: 2,
+    // autolisi (stime): il glutine si idrata e si organizza senza impastare (W fino a +8 %, quasi
+    // pieno in 45–60 min, come il riposo ottimale in letteratura) e l'impasto diventa più estensibile
+    // (P/L fino a −15 %, Calvel). Amidi e proteine sono intanto attaccati dagli enzimi della farina
+    // con le stesse cinetiche della fermentazione; oltre 90 min la proteolisi indebolisce la maglia.
+    autoW: 0.08, autoPL: 0.15, autoT0: 0.33,
     target: 0.75,       // appretto "al punto giusto": 75 % della capacità di espansione
   };
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -501,16 +508,23 @@
       if (pre.S < 3) out.warnings.push('Il prefermento ha esaurito gli zuccheri: è troppo maturo.');
     }
 
+    // ---- autolisi: farina e acqua senza lievito, per una parte della farina dell'impasto finale
+    const aF = clampN((p.autoPct || 0) / 100, 0, 1) * (1 - pf), aH = Math.max(0, p.autoMin || 0) / 60;
+    const au = { Y: 0, S: FERM.S0, Ad: FERM.Ad0, A: 0, D: 0, Ac: 0, L: 0, Lb: 0 };
+    if (aF > 0 && aH > 0) for (let t = 0; t < aH - 1e-9; t += dt) fermStep(au, p.Tferm, p.hydration, dt, enz);
+    const aDev = aF * (1 - Math.exp(-aH / FERM.autoT0));
+    out.autolysis = aF > 0 && aH > 0 ? { frac: aF, h: aH, D: au.D, dS: au.S - FERM.S0, Wgain: FERM.autoW * aDev, PLgain: -FERM.autoPL * aDev } : null;
+
     // ---- impasto finale
     const st = {
-      Y: pf * pre.Y + p.yeast * 10, S: pf * pre.S + (1 - pf) * FERM.S0, Ad: pf * pre.Ad + (1 - pf) * FERM.Ad0,
-      A: 0, D: pf * pre.D + enz.Dadd,
+      Y: pf * pre.Y + p.yeast * 10, S: pf * pre.S + aF * au.S + (1 - pf - aF) * FERM.S0, Ad: pf * pre.Ad + aF * au.Ad + (1 - pf - aF) * FERM.Ad0,
+      A: 0, D: pf * pre.D + aF * au.D + enz.Dadd,
       Ac: pf * pre.Ac, Lb: pf * pre.Lb, L: pf * pre.L * (1 + p.prefHyd) / (1 + p.hydration),
     };
     st.A = 1 - Math.exp(-st.Ac / 80);
     if (pf * p.prefHyd > p.hydration + 1e-9) out.warnings.push("L'acqua del prefermento supera quella totale dell'impasto.");
-    const Wf = () => p.W * enz.W * (1 + 0.2 * st.A - 0.6 * st.D);
-    const PLf = () => Math.max(0.15, p.PL * enz.PL * (1 + 0.3 * st.A - 1.0 * st.D));
+    const Wf = () => p.W * enz.W * (1 + FERM.autoW * aDev) * (1 + 0.2 * st.A - 0.6 * st.D);
+    const PLf = () => Math.max(0.15, p.PL * enz.PL * (1 - FERM.autoPL * aDev) * (1 + 0.3 * st.A - 1.0 * st.D));
     const B = Bubbles(12345, 3000, Vair);
     let Cd = 0, Cg = 0, escaped = 0, E = 1, overflow = false;
     let T = p.Tferm;          // puntata; l'appretto può avere una sua temperatura

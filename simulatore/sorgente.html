@@ -235,8 +235,8 @@ html,body{height:100%}
         <div id="enzList"></div>
       </details>
       <details open>
-        <summary>2 · Impasto: prefermento</summary>
-        <p class="small" style="margin:0 0 6px">Si prepara prima e si aggiunge all'impasto.</p>
+        <summary>2 · Impasto</summary>
+        <p class="small" style="margin:0 0 6px">Prefermento: si prepara prima e si aggiunge all'impasto.</p>
         <div class="ctl"><label for="preferment">Tipo</label><select id="preferment"><option value="nessuno">Nessuno (diretto)</option><option value="biga">Biga</option><option value="poolish">Poolish</option><option value="madre">Lievito madre</option></select></div>
         <div class="pref">
           <div class="ctl"><label for="prefFrac">Farina nel prefermento</label><output id="prefFraco"></output><input id="prefFrac" type="range" min="0.1" max="1" step="0.05" value="0.3"></div>
@@ -245,6 +245,9 @@ html,body{height:100%}
           <div class="ctl"><label for="prefH">Maturazione</label><output id="prefHo"></output><input id="prefH" type="range" min="2" max="48" step="1" value="16"></div>
           <div class="ctl"><label for="prefT">Temperatura di maturazione</label><output id="prefTo"></output><input id="prefT" type="range" min="4" max="30" step="1" value="18"></div>
         </div>
+        <div class="ctl"><label for="autoPct">Autolisi: farina in autolisi *</label><output id="autoPcto"></output><input id="autoPct" type="range" min="0" max="100" step="10" value="0"></div>
+        <div class="ctl"><label for="autoMin">Autolisi: durata *</label><output id="autoMino"></output><input id="autoMin" type="range" min="0" max="240" step="5" value="0"></div>
+        <p class="small" style="margin:0 0 6px">Autolisi: farina e acqua a riposo, senza lievito e sale, alla temperatura della puntata.</p>
       </details>
       <details open>
         <summary>3 · Lievitazione</summary>
@@ -464,8 +467,10 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">Isoterma GAB della mollica</td><td data-l="Valore">Xm 0,075; C 6; K 0,9 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Forni statico e refrattario: coefficiente di convezione, emissività, pareti più calde dell&#x27;aria</td><td data-l="Valore">h 15 e 9 W/(m² K), ε 0,85–0,9 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Morte dei lieviti</td><td data-l="Valore">D55 180 s, z 6 °C *</td><td data-l="Fonte">stima; controllata: al cuore il 99 % muore a 62 °C, riferimento industriale 60 °C (Zeelandia/AMF 2023)</td></tr>
-        <tr><td data-l="Grandezza">Pieghe in puntata</td><td data-l="Valore">ogni piega lascia l&#x27;85 % del gas senza spezzare le bolle; la maglia trattiene fino al 15 % di gas in più, effetto quasi pieno dopo 3–4 pieghe *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Formatura</td><td data-l="Valore">gas che resta: energica 15 %, normale 30 %, delicata 60 %; bolle spezzate oltre 1,5 / 2 / 4 volte la mediana, in 8 / 8 / 2 parti *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Pieghe in puntata</td><td data-l="Valore">ogni piega lascia l&#x27;85 % del gas senza spezzare le bolle; la maglia trattiene fino al 15 % di gas in più, effetto quasi pieno dopo 3–4 pieghe *</td><td data-l="Fonte">stima: nessuno studio controllato trovato, solo guide di panificatori; la maglia che si irrobustisce trattenendo gas segue van Vliet et al. 1992</td></tr>
+        <tr><td data-l="Grandezza">Autolisi: glutine e estensibilità</td><td data-l="Valore">W fino a +8 %, quasi pieno in 45–60 min; P/L fino a −15 % *</td><td data-l="Fonte">stima; riposo ottimale 45–60 min e danno oltre 90 min (Food Hydrocolloids 2025); più estensibilità e circa 15 % di impastamento in meno (Calvel)</td></tr>
+        <tr><td data-l="Grandezza">Autolisi: zuccheri e proteolisi</td><td data-l="Valore">calcolati con le cinetiche di amilasi e proteolisi della farina, senza lievito</td><td data-l="Fonte">modello (stesse costanti della fermentazione)</td></tr>
+        <tr><td data-l="Grandezza">Formatura</td><td data-l="Valore">gas che resta: energica 15 %, normale 30 %, delicata 60 %; bolle spezzate oltre 1,5 / 2 / 4 volte la mediana, in 8 / 8 / 2 parti *</td><td data-l="Fonte">stima; una formatura più stressante dà alveoli più disomogenei e meno volume (studio MRI, TU Eindhoven); la laminazione sgasa poco (Foods 2022)</td></tr>
         <tr><td data-l="Grandezza">Produzione di CO₂ dei lieviti: velocità a 27 °C, effetto dell&#x27;idratazione, forma del calo tra 40 e 50 °C</td><td data-l="Valore">0,075 L/(g h); fattore dell&#x27;idratazione *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Amilasi, saturazione dei lieviti</td><td data-l="Valore">0,035 h⁻¹, 30 g/kg, Ks 2 g/kg *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Aria inglobata con l&#x27;impasto</td><td data-l="Valore">6 % *</td><td data-l="Fonte">stima</td></tr>
@@ -515,6 +520,11 @@ html,body{height:100%}
     <li>Lesaffre / BakingWeb. <i>Il ruolo del lievito nella panificazione</i>. Presentazione tecnica (documento fornito).</li>
     <li>Lesaffre. <i>Comunicazione Tecnica 15: lievito madre e volume</i> (documento fornito).</li>
     <li><i>Approfondimento: il volume nel pane</i> (documento fornito).</li>
+    <li>van Vliet T., Janssen A.M., Bloksma A.H., Walstra P. (1992). Strain hardening of dough as a requirement for gas retention. <i>Journal of Texture Studies</i> 23, 439–460.</li>
+    <li><i>Dough surface viscosity during resting process: effects of water migration and gluten network dynamics</i>. <i>Food Hydrocolloids</i> (2025).</li>
+    <li><i>Quantitative assessment of gas cell development during the proofing of dough by magnetic resonance imaging and image analysis</i>. Eindhoven University of Technology.</li>
+    <li><i>Development of bread dough by sheeting: effects of sheeting regime, bran level and bran particle size</i>. <i>Foods</i> (2022), PMC9367850.</li>
+    <li>Calvel R., autolisi; citato in <i>Rethinking autolyse</i>, newsletter Wordloaf (newsletter.wordloaf.org).</li>
     <li>Tolu V., Fraumene C., Carboni A., Loddo A., Sanna M., Fois S., Roggio T., Catzeddu P. (2022). Dynamics of microbiota in three backslopped liquid sourdoughs that were triggered with the same starter strains. <i>Fermentation</i> 8, 571. <a href="https://www.mdpi.com/2311-5637/8/10/571">mdpi.com</a></li>
     <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
   </ul>
