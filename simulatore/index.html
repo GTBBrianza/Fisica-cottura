@@ -1830,7 +1830,7 @@ html,body{height:100%}
     const grow = R / R0;              // espansione: coordinate materiali
     const hyd = sim.params.hydration;
     const cell = sim.bubble0 * 2.1;   // spaziatura delle bolle (coordinate materiali)
-    const layers = poreLayers(sim, scale);
+    const layers = poreLayers(sim, ppm);   // risoluzione reale del disegno (pixel del buffer)
     const growF = sim.snaps[sim.snaps.length - 1].faces[N] / R0;
     const cbGc = sim.bub ? Math.cbrt(sim.bub.Gc) : 1;
     const g = shapeOf(sim);
