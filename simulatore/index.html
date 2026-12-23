@@ -220,34 +220,24 @@ html,body{height:100%}
   <h1>Simulatore di cottura del pane</h1>
   <p style="margin:0 0 8px"><a href="#fonti" class="nav">Modello, provenienza dei numeri e fonti →</a></p>
     <form id="controls" autocomplete="off">
-      <div class="ctl"><label for="mass">Peso dell'impasto</label><output id="masso"></output><input id="mass" type="range" min="200" max="1500" step="50" value="500"></div>
-      <div class="ctl"><label for="Toven">Temperatura del forno</label><output id="Toveno"></output><input id="Toven" type="range" min="160" max="280" step="5" value="230"></div>
-      <div class="ctl"><label for="oven">Tipo di forno</label><select id="oven">
-        <option value="statico">Statico elettrico</option><option value="ventilato">Ventilato</option><option value="refrattario">Refrattario / a legna</option></select></div>
-      <div class="ctl"><label for="steamMin">Vapore all'inizio</label><output id="steamMino"></output><input id="steamMin" type="range" min="0" max="15" step="1" value="0"></div>
-      <div class="ctl"><label for="tEnd">Tempo di cottura</label><output id="tEndo"></output><input id="tEnd" type="range" min="5" max="70" step="1" value="40"></div>
       <details open>
-        <summary>Farina e impasto</summary>
+        <summary>1 · Ricetta</summary>
+        <div class="ctl"><label for="mass">Peso dell'impasto</label><output id="masso"></output><input id="mass" type="range" min="200" max="1500" step="50" value="500"></div>
         <div class="ctl"><label for="hydration">Idratazione (acqua/farina)</label><output id="hydrationo"></output><input id="hydration" type="range" min="50" max="90" step="1" value="68"></div>
         <div class="ctl"><label for="W">Forza della farina W (alveografo)</label><output id="Wo"></output><input id="W" type="range" min="90" max="420" step="10" value="280"></div>
         <div class="ctl"><label for="PL">Rapporto P/L della farina</label><output id="PLo"></output><input id="PL" type="range" min="0.2" max="2" step="0.05" value="0.55"></div>
         <p class="small" style="margin:0 0 6px">W alto: la maglia trattiene più gas e regge più acqua. P/L basso: impasto estensibile, cresce di più in forno.</p>
-      </details>
-      <details open>
-        <summary>Lievitazione</summary>
         <div class="ctl"><label for="yeast">Lievito di birra fresco (% sulla farina)</label><output id="yeasto"></output><input id="yeast" type="range" min="0" max="4" step="0.05" value="0.8"></div>
-        <div class="ctl"><label for="Tferm">Temperatura della puntata</label><output id="Tfermo"></output><input id="Tferm" type="range" min="4" max="35" step="1" value="26"></div>
-        <div class="ctl"><label for="bulkH">Puntata (prima della formatura)</label><output id="bulkHo"></output><input id="bulkH" type="range" min="0" max="24" step="0.25" value="2"></div>
-        <div class="ctl"><label for="folds">Pieghe durante la puntata *</label><output id="foldso"></output><input id="folds" type="range" min="0" max="6" step="1" value="0"></div>
-        <div class="ctl"><label for="shaping">Formatura *</label><select id="shaping">
-          <option value="delicata">Delicata, senza sgonfiare</option><option value="normale" selected>Normale</option><option value="energica">Energica, sgonfia molto</option></select></div>
-        <label class="check"><input type="checkbox" id="autoFinal" checked> Appretto fino al punto giusto (calcolato)</label>
-        <div class="ctl"><label for="Tproof">Temperatura dell'appretto (anche dell'impasto in forno)</label><output id="Tproofo"></output><input id="Tproof" type="range" min="2" max="35" step="1" value="26"></div>
-        <div class="ctl"><label for="finalH">Appretto</label><output id="finalHo"></output><input id="finalH" type="range" min="0.25" max="24" step="0.25" value="1"></div>
         <p class="small" style="margin:0 0 6px">Lievito secco: circa un terzo del fresco.</p>
       </details>
       <details open>
-        <summary>Prefermento</summary>
+        <summary>1 · Ricetta: enzimi e acido ascorbico</summary>
+        <p class="small" style="margin:0 0 6px">Effetto a dose tipica, senza dosaggi. Gli effetti sono stime basate sul meccanismo d'azione.</p>
+        <div id="enzList"></div>
+      </details>
+      <details open>
+        <summary>2 · Impasto: prefermento</summary>
+        <p class="small" style="margin:0 0 6px">Si prepara prima e si aggiunge all'impasto.</p>
         <div class="ctl"><label for="preferment">Tipo</label><select id="preferment"><option value="nessuno">Nessuno (diretto)</option><option value="biga">Biga</option><option value="poolish">Poolish</option><option value="madre">Lievito madre</option></select></div>
         <div class="pref">
           <div class="ctl"><label for="prefFrac">Farina nel prefermento</label><output id="prefFraco"></output><input id="prefFrac" type="range" min="0.1" max="1" step="0.05" value="0.3"></div>
@@ -258,9 +248,23 @@ html,body{height:100%}
         </div>
       </details>
       <details open>
-        <summary>Enzimi e acido ascorbico</summary>
-        <p class="small" style="margin:0 0 6px">Effetto a dose tipica, senza dosaggi. Gli effetti sono stime basate sul meccanismo d'azione.</p>
-        <div id="enzList"></div>
+        <summary>3 · Lievitazione</summary>
+        <div class="ctl"><label for="Tferm">Temperatura della puntata</label><output id="Tfermo"></output><input id="Tferm" type="range" min="4" max="35" step="1" value="26"></div>
+        <div class="ctl"><label for="bulkH">Puntata (prima della formatura)</label><output id="bulkHo"></output><input id="bulkH" type="range" min="0" max="24" step="0.25" value="2"></div>
+        <div class="ctl"><label for="folds">Pieghe durante la puntata *</label><output id="foldso"></output><input id="folds" type="range" min="0" max="6" step="1" value="0"></div>
+        <div class="ctl"><label for="shaping">Formatura *</label><select id="shaping">
+          <option value="delicata">Delicata, senza sgonfiare</option><option value="normale" selected>Normale</option><option value="energica">Energica, sgonfia molto</option></select></div>
+        <label class="check"><input type="checkbox" id="autoFinal" checked> Appretto fino al punto giusto (calcolato)</label>
+        <div class="ctl"><label for="Tproof">Temperatura dell'appretto (anche dell'impasto in forno)</label><output id="Tproofo"></output><input id="Tproof" type="range" min="2" max="35" step="1" value="26"></div>
+        <div class="ctl"><label for="finalH">Appretto</label><output id="finalHo"></output><input id="finalH" type="range" min="0.25" max="24" step="0.25" value="1"></div>
+      </details>
+      <details open>
+        <summary>4 · Cottura</summary>
+        <div class="ctl"><label for="Toven">Temperatura del forno</label><output id="Toveno"></output><input id="Toven" type="range" min="160" max="280" step="5" value="230"></div>
+        <div class="ctl"><label for="oven">Tipo di forno</label><select id="oven">
+          <option value="statico">Statico elettrico</option><option value="ventilato">Ventilato</option><option value="refrattario">Refrattario / a legna</option></select></div>
+        <div class="ctl"><label for="steamMin">Vapore all'inizio</label><output id="steamMino"></output><input id="steamMin" type="range" min="0" max="15" step="1" value="0"></div>
+        <div class="ctl"><label for="tEnd">Tempo di cottura</label><output id="tEndo"></output><input id="tEnd" type="range" min="5" max="70" step="1" value="40"></div>
       </details>
       <details>
         <summary>Parametri fisici avanzati</summary>
