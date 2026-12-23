@@ -2075,14 +2075,14 @@ html,body{height:100%}
   const $ = id => document.getElementById(id);
   const nf = (v, d = 0) => Number(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
   const mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-  const KEY = 'pane-sim-v3';
+  const KEY = 'pane-sim-v4';
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const NOPREF = { preferment: 'nessuno', prefFrac: 0.3, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
   const BIGA = { preferment: 'biga', prefFrac: 0.5, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
   const POOLISH = { preferment: 'poolish', prefFrac: 0.3, prefHyd: 1.0, prefYeast: 0.2, prefH: 14, prefT: 20 };
   const PRESETS = {
-    pagnotta: Object.assign({ nome: 'Pagnotta', shape: 'sfera', mass: 500, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 70, W: 280, PL: 0.55, yeast: 0.8, Tferm: 26, Tproof: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: [] }, NOPREF),
+    pagnotta: Object.assign({ nome: 'Pagnotta', shape: 'sfera', mass: 500, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 70, W: 280, PL: 0.55, yeast: 0.8, Tferm: 26, Tproof: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: ['acidoAscorbico', 'amilasiFungina'] }, NOPREF),
   };
   // lievito madre liquido (resa 200) rinfrescato 1:1:1 a 25 °C per 5 h, come in Tolu et al. 2022
   const MADRE = { preferment: 'madre', prefFrac: 0.2, prefHyd: 1.0, prefYeast: 0.8, prefH: 5, prefT: 25, yeast: 0 };
