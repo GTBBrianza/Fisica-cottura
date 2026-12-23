@@ -428,6 +428,7 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">Proprietà di acqua e aria, calore latente, pressione di vapore (Antoine), diffusività del vapore in aria</td><td data-l="Valore">tabelle</td><td data-l="Fonte">Tabelle termodinamiche standard</td></tr>
         <tr><td data-l="Grandezza">Scambio di massa alla superficie</td><td data-l="Valore">Chilton-Colburn, Le ≈ 0,85</td><td data-l="Fonte">Analogia classica calore-massa per aria umida</td></tr>
         <tr><td data-l="Grandezza">Gelatinizzazione dell&#x27;amido</td><td data-l="Valore">k0 = 2,8·10¹⁸ s⁻¹, Ea = 138 kJ/mol</td><td data-l="Fonte">Zanoni, Peri &amp; Bruno (1995)</td></tr>
+        <tr><td data-l="Grandezza">Produzione di gas dei lieviti al variare della temperatura</td><td data-l="Valore">Arrhenius, Ea 78,5 kJ/mol; ottimo in impasto 40 °C</td><td data-l="Fonte">Effects of temperature on microbial ethanol production I (S. cerevisiae Sc 5, TU München); Chiotellis &amp; Campbell (2003)</td></tr>
         <tr><td data-l="Grandezza">Crescita dei lieviti</td><td data-l="Valore">μ 0,368 h⁻¹; 2,84 / 32,27 / 45,39 °C</td><td data-l="Fonte">Salvadó et al. (2011), S. cerevisiae in coltura liquida, non in impasto</td></tr>
         <tr><td data-l="Grandezza">CO₂ per grammo di zucchero</td><td data-l="Valore">0,27 L</td><td data-l="Fonte">Calcolato: stechiometria della fermentazione alcolica</td></tr>
         <tr><td data-l="Grandezza">Solubilità della CO₂ nell&#x27;acqua</td><td data-l="Valore">0,76 L/L a 25 °C, −2,5 %/°C</td><td data-l="Fonte">Legge di Henry (valori tabulati)</td></tr>
@@ -442,7 +443,7 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">Isoterma GAB della mollica</td><td data-l="Valore">Xm 0,075; C 6; K 0,9 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Forni: coefficiente di convezione, emissività, pareti più calde dell&#x27;aria</td><td data-l="Valore">h 9–32 W/(m² K), ε 0,85–0,9 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Morte dei lieviti</td><td data-l="Valore">D55 180 s, z 6 °C *</td><td data-l="Fonte">stima</td></tr>
-        <tr><td data-l="Grandezza">Produzione di CO₂ dei lieviti</td><td data-l="Valore">0,075 L/(g h) a 27 °C; 2 / 38 / 52 °C; effetto dell&#x27;idratazione *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Produzione di CO₂ dei lieviti: velocità a 27 °C, effetto dell&#x27;idratazione, calo sopra 40 °C</td><td data-l="Valore">0,075 L/(g h); fattore dell&#x27;idratazione; fino a 0 a 52 °C *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Zuccheri liberi, amido danneggiato, amilasi, saturazione dei lieviti</td><td data-l="Valore">1,5 %, 6 %, 0,035 h⁻¹, 30 g/kg, Ks 2 g/kg *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Aria inglobata con l&#x27;impasto</td><td data-l="Valore">6 % *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Proteolisi ed effetto di acidità e proteolisi su W e P/L</td><td data-l="Valore">kD 0,074 h⁻¹; coefficienti 0,2, 0,3, 0,6, 1,0 *</td><td data-l="Fonte">stima</td></tr>
@@ -486,6 +487,7 @@ html,body{height:100%}
     <li>Polo A., Gobbetti M. (2024). Determination of lactic and acetic acids and estimation of their molar ratio. In: Gobbetti M., Rizzello C.G. (a cura di), <i>Basic Methods and Protocols on Sourdough</i>, da p. 61. Humana.</li>
     <li>Gobbetti M., Rizzello C.G. (a cura di) (2024). <i>Basic Methods and Protocols on Sourdough</i>. Humana, New York.</li>
     <li>Berger Ceresino E., Juodeikiene G. et al. (a cura di) (2024). <i>Sourdough Microbiota and Starter Cultures for Industry</i>. Springer Nature, Cham.</li>
+    <li>Effects of temperature on microbial ethanol production I. The temperature profile curve of ethanol production of the yeast strain Saccharomyces cerevisiae Sc 5. Technische Universität München. <a href="https://portal.fis.tum.de/en/publications/effects-of-temperature-on-microbial-ethanol-production-i-the-temp/">portal.fis.tum.de</a></li>
     <li>Tolu V., Fraumene C., Carboni A., Loddo A., Sanna M., Fois S., Roggio T., Catzeddu P. (2022). Dynamics of microbiota in three backslopped liquid sourdoughs that were triggered with the same starter strains. <i>Fermentation</i> 8, 571. <a href="https://www.mdpi.com/2311-5637/8/10/571">mdpi.com</a></li>
     <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
   </ul>
@@ -802,7 +804,13 @@ html,body{height:100%}
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const q10 = (T, Tref, Q) => Math.pow(Q, (T - Tref) / 10);
   const fq = h => clampN(0.55 + 0.65 * (h - 0.45) / 0.55, 0.5, 1.3);
-  const fQ = T => ctmi(T, 2, 38, 52) / ctmi(27, 2, 38, 52);
+  // Produzione di gas dei lieviti rispetto a 27 °C. Fino all'ottimo: legge di Arrhenius con
+  // Ea = 78,5 kJ/mol (formazione di etanolo, e quindi di CO2 in rapporto 1:1, di S. cerevisiae:
+  // Effects of temperature on microbial ethanol production I, TU München); ottimo in impasto a 40 °C
+  // (Chiotellis & Campbell 2003). Sopra l'ottimo il calo segue la curva CTMI fino a 52 °C (stima).
+  const EA_GAS = 78.5e3, T_GAS_OPT = 40;
+  const arrG = T => Math.exp(-EA_GAS / RG * (1 / (T + K0) - 1 / (27 + K0)));
+  const fQ = T => T <= T_GAS_OPT ? arrG(T) : arrG(T_GAS_OPT) * ctmi(T, 2, T_GAS_OPT, 52) / ctmi(T_GAS_OPT, 2, T_GAS_OPT, 52);
 
   // generatore pseudo-casuale riproducibile
   function rng(seed) {

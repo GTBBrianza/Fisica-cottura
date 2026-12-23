@@ -304,7 +304,13 @@
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const q10 = (T, Tref, Q) => Math.pow(Q, (T - Tref) / 10);
   const fq = h => clampN(0.55 + 0.65 * (h - 0.45) / 0.55, 0.5, 1.3);
-  const fQ = T => ctmi(T, 2, 38, 52) / ctmi(27, 2, 38, 52);
+  // Produzione di gas dei lieviti rispetto a 27 °C. Fino all'ottimo: legge di Arrhenius con
+  // Ea = 78,5 kJ/mol (formazione di etanolo, e quindi di CO2 in rapporto 1:1, di S. cerevisiae:
+  // Effects of temperature on microbial ethanol production I, TU München); ottimo in impasto a 40 °C
+  // (Chiotellis & Campbell 2003). Sopra l'ottimo il calo segue la curva CTMI fino a 52 °C (stima).
+  const EA_GAS = 78.5e3, T_GAS_OPT = 40;
+  const arrG = T => Math.exp(-EA_GAS / RG * (1 / (T + K0) - 1 / (27 + K0)));
+  const fQ = T => T <= T_GAS_OPT ? arrG(T) : arrG(T_GAS_OPT) * ctmi(T, 2, T_GAS_OPT, 52) / ctmi(T_GAS_OPT, 2, T_GAS_OPT, 52);
 
   // generatore pseudo-casuale riproducibile
   function rng(seed) {
