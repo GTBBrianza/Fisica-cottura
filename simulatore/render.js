@@ -85,7 +85,14 @@
   // ---- geometria delle forme (metri, y verso l'alto) ------------------------
   function shapeOf(sim) {
     const sh = sim.shape;
-    if (sh === 'sfera') return { a: 1.12, bt: 0.92, bb: 0.95, cut: 0.62 };
+    if (sh === 'sfera') {
+      // pagnotta un po' schiacciata, con la base appoggiata: le proporzioni sono riscalate perché
+      // il volume disegnato sia uguale a quello della sfera simulata (4/3 π R³)
+      const a = 1.12, bt = 0.92, bb = 0.95, cut = 0.62;
+      const V = (2 / 3) * a * a * bt + a * a * (cut - cut ** 3 / (3 * bb * bb));
+      const k = Math.cbrt((4 / 3) / V);
+      return { a: a * k, bt: bt * k, bb: bb * k, cut: cut * k };
+    }
     if (sh === 'cilindro') return { a: 1.2, bt: 0.95, bb: 0.85, cut: 0.7 };
     return null; // lastra
   }
@@ -194,6 +201,7 @@
     let vv = 0; for (const d of vis) vv += d * d * d;
     const fracVis = vt ? vv / vt : 0;
     const layers = [];
+    const Tvis = por * fracVis;   // frazione d'area degli alveoli visibili (principio di Delesse)
     if (vis.length) {
       const cuts = [0];
       let acc = 0, next = 1 / 3;
@@ -205,7 +213,9 @@
         let vf = 0, r2 = 0;
         for (const d of part) { vf += d * d * d; r2 += d * d / 4; }
         vf /= vt; r2 /= part.length;
-        const AF = 0.8 * por * vf;
+        // strati indipendenti: l'unione delle aree è 1 − Π(1 − c_i); ogni strato riceve la sua
+        // quota così che l'area totale degli alveoli sia Tvis
+        const AF = 1 - Math.pow(1 - Math.min(0.95, Tvis), vf / Math.max(1e-9, vv / vt));
         const sp = Math.sqrt(Math.PI * (2 / 3) * r2 / Math.max(1e-4, AF));
         const tab = new Float32Array(64);
         for (let k = 0; k < 64; k++) tab[k] = part[Math.min(part.length - 1, Math.floor((k + 0.5) / 64 * part.length))] / 2;
@@ -302,6 +312,19 @@
   }
 
   // ---- vista esterna ------------------------------------------------------
+  const brownCache = new Map();
+  function meanBrown(g) {
+    const key = g.a + ',' + g.cut;
+    if (brownCache.has(key)) return brownCache.get(key);
+    let sum = 0, n = 0;
+    for (let i = 0; i < 200; i++) for (let j = 0; j < 200; j++) {
+      const ux = -1 + (i + 0.5) / 100, y = -g.cut + (g.bt + g.cut) * (j + 0.5) / 200;
+      const uy = y / (y >= 0 ? g.bt : g.bb);
+      if (ux * ux + uy * uy >= 1) continue;
+      sum += 0.86 + 0.2 * clamp(uy, 0, 1); n++;
+    }
+    const m = sum / n; brownCache.set(key, m); return m;
+  }
   function drawExterior(ctx, box, sim, s, scale, q) {
     const N = sim.N, R = s.faces[N];
     const w = Math.max(2, Math.round(box.w * q)), h = Math.max(2, Math.round(box.h * q));
@@ -323,6 +346,9 @@
     const Lh = shape === 'cilindro' ? Math.min(4.6 * R, (w * 0.47) / ppm) : 0;
     const slab = shape === 'lastra' ? { Wh: sim.params.R0 * 5.5 } : null;
     const steamy = sim.params.steamMin > 0;
+    // la parte alta, più esposta all'irraggiamento, è più scura; il fattore è normalizzato perché
+    // la media sulla superficie visibile sia la luminosità L* simulata
+    const brownMean = g ? meanBrown(g) : 1;
 
     for (let j = 0; j < h; j++) {
       const y = (cy - j - 0.5) * px;
@@ -395,10 +421,10 @@
         // colore della superficie: più scuro dove arriva più irraggiamento (parte alta)
         const nfx = fbm(x * 90, y * 90, 7);
         const beta = (M.L0 - Lloc);
-        let L = M.L0 - beta * (0.86 + 0.2 * clamp(ny, 0, 1) + 0.14 * (nfx - 0.5));
+        let L = M.L0 - beta * (0.86 + 0.2 * clamp(ny, 0, 1) + 0.14 * (nfx - 0.5)) / brownMean;
         if (cut > 0) L = mix(L, Lcut, sstep(0, 0.6, cut));
         let lab = M.crustLab(L);
-        lab = cut > 0 ? [lab[0], lab[1] * 0.9, lab[2]] : [lab[0], lab[1] * 1.12, lab[2] * 1.1];
+        if (cut > 0) lab = [lab[0], lab[1] * 0.9, lab[2]];
         let c = M.lab2rgb(lab[0], lab[1], lab[2]);
         // ombreggiatura
         const dot = (nx * lx + ny * ly + nz * lz) / (ln * Math.hypot(nx, ny, nz));
@@ -407,12 +433,6 @@
         // riflesso: lucido con il vapore (amido gelatinizzato in superficie), opaco senza
         const spec = Math.pow(Math.max(0, dot), 18) * (steamy ? 0.35 : 0.12) * (side === -1 ? 1.6 : 1);
         let r = c[0] * shade + 255 * spec, gg = c[1] * shade + 235 * spec, bb = c[2] * shade + 200 * spec;
-        // infarinatura della pagnotta
-        if (shape === 'sfera' && cut === 0) {
-          const fl = fbm(x * 260, y * 260, 19);
-          const f = sstep(0.62, 0.8, fl) * sstep(0.2, 0.6, ny) * 0.55;
-          r = mix(r, 236, f); gg = mix(gg, 228, f); bb = mix(bb, 214, f);
-        }
         const o = 4 * (j * w + i);
         data[o] = r; data[o + 1] = gg; data[o + 2] = bb; data[o + 3] = 255 * cov;
       }
