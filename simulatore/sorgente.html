@@ -237,6 +237,9 @@ html,body{height:100%}
         <div class="ctl"><label for="yeast">Lievito di birra fresco (% sulla farina)</label><output id="yeasto"></output><input id="yeast" type="range" min="0" max="4" step="0.05" value="0.8"></div>
         <div class="ctl"><label for="Tferm">Temperatura della puntata</label><output id="Tfermo"></output><input id="Tferm" type="range" min="4" max="35" step="1" value="26"></div>
         <div class="ctl"><label for="bulkH">Puntata (prima della formatura)</label><output id="bulkHo"></output><input id="bulkH" type="range" min="0" max="24" step="0.25" value="2"></div>
+        <div class="ctl"><label for="folds">Pieghe durante la puntata *</label><output id="foldso"></output><input id="folds" type="range" min="0" max="6" step="1" value="0"></div>
+        <div class="ctl"><label for="shaping">Formatura *</label><select id="shaping">
+          <option value="delicata">Delicata, senza sgonfiare</option><option value="normale" selected>Normale</option><option value="energica">Energica, sgonfia molto</option></select></div>
         <label class="check"><input type="checkbox" id="autoFinal" checked> Appretto fino al punto giusto (calcolato)</label>
         <div class="ctl"><label for="Tproof">Temperatura dell'appretto (anche dell'impasto in forno)</label><output id="Tproofo"></output><input id="Tproof" type="range" min="2" max="35" step="1" value="26"></div>
         <div class="ctl"><label for="finalH">Appretto</label><output id="finalHo"></output><input id="finalH" type="range" min="0.25" max="24" step="0.25" value="1"></div>
@@ -457,6 +460,8 @@ html,body{height:100%}
         <tr><td data-l="Grandezza">Isoterma GAB della mollica</td><td data-l="Valore">Xm 0,075; C 6; K 0,9 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Forni statico e refrattario: coefficiente di convezione, emissività, pareti più calde dell&#x27;aria</td><td data-l="Valore">h 15 e 9 W/(m² K), ε 0,85–0,9 *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Morte dei lieviti</td><td data-l="Valore">D55 180 s, z 6 °C *</td><td data-l="Fonte">stima; controllata: al cuore il 99 % muore a 62 °C, riferimento industriale 60 °C (Zeelandia/AMF 2023)</td></tr>
+        <tr><td data-l="Grandezza">Pieghe in puntata</td><td data-l="Valore">ogni piega lascia l&#x27;85 % del gas senza spezzare le bolle; la maglia trattiene fino al 15 % di gas in più, effetto quasi pieno dopo 3–4 pieghe *</td><td data-l="Fonte">stima</td></tr>
+        <tr><td data-l="Grandezza">Formatura</td><td data-l="Valore">gas che resta: energica 15 %, normale 30 %, delicata 60 %; bolle spezzate oltre 1,5 / 2 / 4 volte la mediana, in 8 / 8 / 2 parti *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Produzione di CO₂ dei lieviti: velocità a 27 °C, effetto dell&#x27;idratazione, forma del calo tra 40 e 50 °C</td><td data-l="Valore">0,075 L/(g h); fattore dell&#x27;idratazione *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Amilasi, saturazione dei lieviti</td><td data-l="Valore">0,035 h⁻¹, 30 g/kg, Ks 2 g/kg *</td><td data-l="Fonte">stima</td></tr>
         <tr><td data-l="Grandezza">Aria inglobata con l&#x27;impasto</td><td data-l="Valore">6 % *</td><td data-l="Fonte">stima</td></tr>

@@ -6,26 +6,26 @@
   const $ = id => document.getElementById(id);
   const nf = (v, d = 0) => Number(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
   const mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-  const KEY = 'pane-sim-v4';
+  const KEY = 'pane-sim-v5';
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const NOPREF = { preferment: 'nessuno', prefFrac: 0.3, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
   const BIGA = { preferment: 'biga', prefFrac: 0.5, prefHyd: 0.45, prefYeast: 1, prefH: 16, prefT: 18 };
   const POOLISH = { preferment: 'poolish', prefFrac: 0.3, prefHyd: 1.0, prefYeast: 0.2, prefH: 14, prefT: 20 };
   const PRESETS = {
-    pagnotta: Object.assign({ nome: 'Pagnotta', shape: 'sfera', mass: 500, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 70, W: 280, PL: 0.55, yeast: 0.8, Tferm: 26, Tproof: 26, bulkH: 2, autoFinal: true, finalH: 1, enzymes: ['acidoAscorbico', 'amilasiFungina'] }, NOPREF),
+    pagnotta: Object.assign({ nome: 'Pagnotta', shape: 'sfera', mass: 500, Toven: 230, oven: 'statico', steamMin: 10, tEnd: 40, hydration: 70, W: 280, PL: 0.55, yeast: 0.8, Tferm: 26, Tproof: 26, bulkH: 2, folds: 0, shaping: 'normale', autoFinal: true, finalH: 1, enzymes: ['acidoAscorbico', 'amilasiFungina'] }, NOPREF),
   };
   // lievito madre liquido (resa 200) rinfrescato 1:1:1 a 25 °C per 5 h, come in Tolu et al. 2022
   const MADRE = { preferment: 'madre', prefFrac: 0.2, prefHyd: 1.0, prefYeast: 0.8, prefH: 5, prefT: 25, yeast: 0 };
   const PREFS = { nessuno: NOPREF, biga: BIGA, poolish: POOLISH, madre: MADRE };
   const PREF_NAME = { biga: 'Biga', poolish: 'Poolish', madre: 'Lievito madre' };
   const ADV = { vapF: 1, crustPerm: 0.03, steamFrac: 0.8 };
-  const SLIDERS = ['mass', 'Toven', 'steamMin', 'tEnd', 'hydration', 'W', 'PL', 'yeast', 'Tferm', 'Tproof', 'bulkH', 'finalH', 'prefFrac', 'prefHyd', 'prefYeast', 'prefH', 'prefT', 'vapF', 'crustPerm', 'steamFrac'];
+  const SLIDERS = ['mass', 'Toven', 'steamMin', 'tEnd', 'hydration', 'W', 'PL', 'yeast', 'Tferm', 'Tproof', 'bulkH', 'folds', 'finalH', 'prefFrac', 'prefHyd', 'prefYeast', 'prefH', 'prefT', 'vapF', 'crustPerm', 'steamFrac'];
   const hrs = v => { const mm = Math.round(v * 60), h = Math.floor(mm / 60), m = mm % 60; return m ? `${h} h ${m} min` : `${h} h`; };
   const FMT = {
     mass: v => `${v} g`, Toven: v => `${v} °C`, steamMin: v => (+v ? `${v} min` : 'no'), tEnd: v => `${v} min`,
     hydration: v => `${v} %`, PL: v => `${nf(v, 2)} · ${plWord(+v)}`, W: v => `${v} · ${wWord(+v)}`,
-    yeast: v => `${nf(v, 2)} %`, Tferm: v => `${v} °C`, Tproof: v => `${v} °C`, bulkH: v => hrs(+v), finalH: v => hrs(+v),
+    yeast: v => `${nf(v, 2)} %`, Tferm: v => `${v} °C`, Tproof: v => `${v} °C`, bulkH: v => hrs(+v), folds: v => +v ? `${v}` : 'nessuna', finalH: v => hrs(+v),
     prefFrac: v => `${Math.round(v * 100)} %`, prefHyd: v => `${Math.round(v * 100)} %`, prefYeast: v => `${nf(v, 2)} %`, prefH: v => `${v} h`, prefT: v => `${v} °C`,
     vapF: v => nf(v, 1), crustPerm: v => nf(v, 2), steamFrac: v => `${Math.round(v * 100)} %`,
   };
@@ -50,6 +50,7 @@
   function apply(p) {
     for (const k of SLIDERS) if (p[k] !== undefined) $(k).value = p[k];
     if (p.oven) $('oven').value = p.oven;
+    if (p.shaping) $('shaping').value = p.shaping;
     if (p.preferment) $('preferment').value = p.preferment;
     if (p.autoFinal !== undefined) $('autoFinal').checked = !!p.autoFinal;
     if (p.enzymes) document.querySelectorAll('#enzList input').forEach(c => { c.checked = p.enzymes.includes(c.value); });
@@ -65,7 +66,7 @@
     return {
       shape: shape(), mass: v('mass') / 1000, Toven: v('Toven'), oven: $('oven').value, steamMin: v('steamMin'),
       tEnd: v('tEnd') * 60, hydration: v('hydration') / 100, W: v('W'), PL: v('PL'),
-      yeast: v('yeast'), Tferm: v('Tferm'), Tproof: v('Tproof'), bulkH: v('bulkH'), autoFinal: $('autoFinal').checked, finalH: v('finalH'),
+      yeast: v('yeast'), Tferm: v('Tferm'), Tproof: v('Tproof'), bulkH: v('bulkH'), folds: v('folds'), shaping: $('shaping').value, autoFinal: $('autoFinal').checked, finalH: v('finalH'),
       preferment: $('preferment').value, prefFrac: v('prefFrac'), prefHyd: v('prefHyd'), prefYeast: v('prefYeast'), prefH: v('prefH'), prefT: v('prefT'),
       enzymes: enzymes(),
       vapF: v('vapF'), crustPerm: v('crustPerm'), steamFrac: v('steamFrac'),
@@ -74,7 +75,7 @@
   function outputs() { for (const k of SLIDERS) $(k + 'o').textContent = FMT[k]($(k).value); }
   function save() {
     try {
-      const o = { shape: shape(), oven: $('oven').value, presetName, preferment: $('preferment').value, autoFinal: $('autoFinal').checked, enzymes: enzymes() };
+      const o = { shape: shape(), oven: $('oven').value, shaping: $('shaping').value, presetName, preferment: $('preferment').value, autoFinal: $('autoFinal').checked, enzymes: enzymes() };
       for (const k of SLIDERS) o[k] = $(k).value;
       localStorage.setItem(KEY, JSON.stringify(o));
     } catch (e) { /* archiviazione non disponibile */ }
@@ -148,7 +149,7 @@
     if (sim.staling.gummy) warns.push("L'amilasi batterica è termostabile: a dosi alte la mollica può diventare gommosa.");
     $('warn').innerHTML = warns.map(w => `<div>${w}</div>`).join('');
     const pref = p.preferment === 'nessuno' ? 'Impasto diretto' : `${PREF_NAME[p.preferment]} con il ${nf(p.prefFrac * 100)} % della farina, ${p.preferment === 'madre' ? 'rinfrescato' : 'maturata'} ${nf(p.prefH)} h a ${nf(p.prefT)} °C`;
-    $('fermText').textContent = `${pref}; ${nf(p.yeast, 2)} % di lievito fresco, puntata a ${nf(p.Tferm)} °C, appretto a ${nf(p.Tproof != null ? p.Tproof : p.Tferm)} °C. Puntata ${hrs(p.bulkH)}, appretto ${hrs(f.finalH)}${p.autoFinal ? ' (calcolato)' : ''}: in tutto ${hrs(f.totalH)} dall'impasto al forno. L'impasto entra in forno ${f.status}, a ${nf(f.E, 1)} volte il volume iniziale su un massimo di ${nf(f.Emax, 1)}.`;
+    $('fermText').textContent = `${pref}; ${nf(p.yeast, 2)} % di lievito fresco, puntata a ${nf(p.Tferm)} °C, appretto a ${nf(p.Tproof != null ? p.Tproof : p.Tferm)} °C. Puntata ${hrs(p.bulkH)}${p.folds ? ` con ${p.folds} pieghe` : ''}, formatura ${p.shaping}, appretto ${hrs(f.finalH)}${p.autoFinal ? ' (calcolato)' : ''}: in tutto ${hrs(f.totalH)} dall'impasto al forno. L'impasto entra in forno ${f.status}, a ${nf(f.E, 1)} volte il volume iniziale su un massimo di ${nf(f.Emax, 1)}.`;
     // prima i valori verificati su dati di letteratura, poi le stime (con *)
     const madre = !!f.madreStart, accDough = madre && p.yeast === 0 ? '' : ' *';
     const rows = [];

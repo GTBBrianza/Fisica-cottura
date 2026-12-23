@@ -176,6 +176,8 @@
     Tferm: 26,             // °C puntata (e appretto, se Tproof non è indicata)
     Tproof: null,          // °C appretto (anche temperatura dell'impasto all'infornata)
     bulkH: 1.5,            // h puntata
+    folds: 0,              // pieghe durante la puntata
+    shaping: 'normale',    // formatura: energica, normale, delicata
     autoFinal: true,       // appretto fino al punto giusto
     finalH: 1,             // h appretto se non automatico
     preferment: 'nessuno', // 'nessuno' | 'biga' | 'poolish'
@@ -299,7 +301,10 @@
                         // (Tolu et al. 2022) i batteri restano solo se μ(25 °C) ≥ ln 3 / 5 h = 0,22 h⁻¹
     pHstop: 3.4,        // pH a cui i batteri lattici smettono di acidificare (3,4–3,9 dopo 48 h, Bartkiene et al. 2017 in Ceresino et al. 2024)
     air0: 0.06,         // frazione d'aria inglobata dall'impastamento
-    keepDegas: 0.3,     // frazione di gas che resta dopo la formatura
+    keepDegas: 0.3,     // frazione di gas che resta dopo la formatura (normale, stima)
+    // pieghe in puntata (stime): ogni piega fa uscire un po' di gas senza spezzare le bolle e
+    // organizza la maglia, che trattiene più gas; l'effetto si satura dopo 3–4 pieghe
+    foldKeep: 0.85, foldEmax: 0.15, foldN0: 2,
     target: 0.75,       // appretto "al punto giusto": 75 % della capacità di espansione
   };
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -427,19 +432,26 @@
     B.f = B.f.filter((_, i) => !dead[i]);
     if (B.v.length < 400) bRefill(B);
   }
-  function bDegas(B, keep) {
-    // la formatura spezza le bolle grandi (sopra 2 volte la mediana) in 8 parti e libera gas
+  // formatura (stime): gas che resta e bolle grandi spezzate (sopra "at" volte la mediana, in "parts" parti)
+  const SHAPING = {
+    energica: { keep: 0.15, at: 1.5, parts: 8 },
+    normale: { keep: 0.3, at: 2, parts: 8 },
+    delicata: { keep: 0.6, at: 4, parts: 2 },
+  };
+  function bDegas(B, keep, at, parts) {
+    at = at || 2; parts = parts || 8;
+    // la formatura spezza le bolle grandi (sopra "at" volte la mediana) in "parts" parti e libera gas
     const ds = B.v.map(x => Math.cbrt(6 * x / Math.PI)).sort((a, b) => a - b);
     const dMed = ds[Math.floor(ds.length / 2)];
     const out = [], fo = [];
     B.v.forEach((x, i) => {
       const d = Math.cbrt(6 * x / Math.PI);
-      if (d > 2 * dMed) for (let k = 0; k < 8; k++) { out.push(x / 8); fo.push(B.f[i]); }
+      if (d > at * dMed) for (let k = 0; k < parts; k++) { out.push(x / parts); fo.push(B.f[i]); }
       else { out.push(x); fo.push(B.f[i]); }
     });
-    const tot = out.reduce((a, b) => a + b, 0);
-    B.w = B.w * (B.v.reduce((a, b) => a + b, 0) * keep) / tot;
-    B.v = out; B.f = fo;
+    // il gas esce da tutte le bolle, che si rimpiccioliscono; il numero di bolle non cala
+    // (la sgasatura suddivide le bolle e non toglie nuclei: mollica più fine)
+    B.v = out.map(x => x * keep); B.f = fo;
     // campione troppo numeroso: sottocampiona tenendo il peso coerente
     while (B.v.length > 6000) { B.v = B.v.filter((_, i) => i % 2 === 0); B.f = B.f.filter((_, i) => i % 2 === 0); B.w *= 2; }
   }
@@ -508,7 +520,9 @@
     const tl = [];   // linea del tempo
     let phase = 'puntata', t = 0, tShape = p.bulkH, tEnd = null, autoT = null;
     const maxFinal = 48;
-    const cap = () => { const c = capacity(Wf(), p.hydration); c.Emax = 1 + (c.Emax - 1) * enz.Emax; return c; };
+    let folds = 0;   // pieghe già fatte
+    const nFolds = Math.max(0, Math.round(p.folds || 0));
+    const cap = () => { const c = capacity(Wf(), p.hydration); c.Emax = 1 + (c.Emax - 1) * enz.Emax * (1 + FERM.foldEmax * (1 - Math.exp(-folds / FERM.foldN0))); return c; };
     const step = () => {
       const prod = fermStep(st, T, p.hydration, dt, enz);
       // CO2: prima si scioglie, poi gonfia le bolle
@@ -542,13 +556,23 @@
       tl.push({ t, E, Emax, pr: (E - 1) / (Emax - 1), phase, S: st.S, Y: st.Y, pH: phOf(st.Ac), TTA: ttaOf(st.Ac, p.hydration) });
     };
     record();
-    while (t < tShape - 1e-9) { step(); if (Math.round(t / dt) % 5 === 0) record(); }
+    const foldAt = []; for (let k = 1; k <= nFolds; k++) foldAt.push(tShape * k / (nFolds + 1));
+    while (t < tShape - 1e-9) {
+      step(); if (Math.round(t / dt) % 5 === 0) record();
+      if (folds < nFolds && t >= foldAt[folds] - 1e-9) {
+        // piega: esce parte del gas, le bolle si accorciano ma non si spezzano
+        const before = Vair + gasVol(); Cg *= FERM.foldKeep;
+        bScale(B, (Vair + gasVol()) / before); folds++;
+        E = (Vd0 + gasVol()) / Vd0; record();
+      }
+    }
     // formatura: sgasatura
     const Ebulk = E;
     if (overflow) out.warnings.push('La puntata è troppo lunga: l\'impasto supera il massimo che la maglia trattiene prima della formatura e perde forza.');
-    else if (p.autoFinal && p.bulkH > 0 && (Ebulk - 1) / (cap().Emax - 1) < 0.15) out.warnings.push('Puntata molto breve: il gas prodotto si è appena sciolto nell\'impasto, quasi tutta la lievitazione avviene in appretto.');
-    Cg *= FERM.keepDegas; escaped = 0;
-    bDegas(B, (Vair + gasVol()) / (Vair + gasVol() / FERM.keepDegas));
+    else if (p.autoFinal && p.bulkH > 0 && !nFolds && (Ebulk - 1) / (cap().Emax - 1) < 0.15) out.warnings.push('Puntata molto breve: il gas prodotto si è appena sciolto nell\'impasto, quasi tutta la lievitazione avviene in appretto.');
+    const sh = SHAPING[p.shaping] || SHAPING.normale;
+    Cg *= sh.keep; escaped = 0;
+    bDegas(B, (Vair + gasVol()) / (Vair + gasVol() / sh.keep), sh.at, sh.parts);
     E = (Vd0 + gasVol()) / Vd0;
     phase = 'appretto';
     T = Tproof;

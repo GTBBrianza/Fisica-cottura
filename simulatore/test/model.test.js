@@ -168,3 +168,11 @@ test("temperatura dell'appretto separata: al freddo l'appretto è più lungo e i
   const s = M.simulate(Object.assign({}, M.DEFAULTS, { Tferm: 26, Tproof: 6, tEnd: 60 }));
   assert.equal(s.snaps[0].T[0], 6);
 });
+
+test('pieghe e formatura: le pieghe salvano un impasto molto idratato, la formatura energica affina', () => {
+  const o = { R0: 0.05, tEnd: 30 * 60, hydration: 0.85, bulkH: 4 };
+  const no = M.simulate(o), pi = M.simulate(Object.assign({ folds: 4 }, o));
+  assert.ok(pi.fer.Emax > no.fer.Emax && pi.summary.porosity > no.summary.porosity);
+  const en = F({ shaping: 'energica' }), de = F({ shaping: 'delicata' });
+  assert.ok(de.finalH < en.finalH, 'con più gas trattenuto l\'appretto è più breve');
+});
