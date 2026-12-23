@@ -370,7 +370,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     </div>
     <div>
       <h3>Popolazione di bolle</h3>
-      <p>Invece di un diametro medio, il modello segue 3000 bolle. Partono dai nuclei d'aria inclusi in impastatura, con una distribuzione log-normale (mediana 80 µm). Il gas nuovo diffonde verso le bolle in proporzione alla loro dimensione e all'apporto locale di CO<sub>2</sub>, che varia da punto a punto perché lieviti e zuccheri non sono distribuiti in modo uniforme. La sovrapressione di Laplace frena le bolle piccole.</p>
+      <p>Invece di un diametro medio, il modello segue 3000 bolle. Partono dai nuclei d'aria inclusi in impastatura, con una distribuzione log-normale (mediana 44 µm, Koksel et al. 2016). Il gas nuovo diffonde verso le bolle in proporzione alla loro dimensione e all'apporto locale di CO<sub>2</sub>, che varia da punto a punto perché lieviti e zuccheri non sono distribuiti in modo uniforme. La sovrapressione di Laplace frena le bolle piccole.</p>
       <p>Due bolle si fondono quando il film di impasto che le separa si assottiglia. La probabilità cresce con la frazione di gas oltre il 50 %, con l'acqua e la proteolisi e cala con la forza della farina. Una bolla grande ha più superficie e quindi più occasioni di fusione: così nascono gli alveoli irregolari, con una coda di bolle grandi. La formatura spezza le bolle più grosse. In forno le bolle si espandono come il gas della mollica e si fondono ancora finché la crosta non blocca il volume.</p>
       <p>Il taglio disegnato rispetta il principio di Delesse: la frazione di area occupata dai pori è uguale alla frazione di volume del gas, e una sfera tagliata a caso mostra un cerchio più piccolo del suo diametro.</p>
     </div>
@@ -387,6 +387,51 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     </div>
   </div>
 
+  <h2 style="margin-top:28px">Da dove vengono i numeri</h2>
+  <p style="max-width:80ch">Verifica di ogni costante del modello. Le formule sono dedotte da principi fisici o da modelli pubblicati; i numeri qui sotto sono divisi tra quelli con una fonte e quelli che non ho potuto verificare.</p>
+  <h3>Con fonte</h3>
+  <table class="stack">
+    <thead><tr><th>Grandezza</th><th>Valore</th><th>Fonte</th></tr></thead>
+    <tbody>
+        <tr><td data-l="Grandezza">Costanti fisiche (R, σ, pressione, massa molare dell&#x27;acqua)</td><td data-l="Valore">standard</td><td data-l="Fonte">Costanti fisiche</td></tr>
+        <tr><td data-l="Grandezza">Densità, calore specifico e conducibilità della sostanza secca</td><td data-l="Valore">≈1530 kg/m³, ≈1640 J/(kg K), ≈0,23 W/(m K)</td><td data-l="Fonte">Calcolati: correlazioni di Choi &amp; Okos (1986) per componente, composizione della farina USDA SR 20081</td></tr>
+        <tr><td data-l="Grandezza">Proprietà di acqua e aria, calore latente, pressione di vapore (Antoine), diffusività del vapore in aria</td><td data-l="Valore">tabelle</td><td data-l="Fonte">Tabelle termodinamiche standard</td></tr>
+        <tr><td data-l="Grandezza">Scambio di massa alla superficie</td><td data-l="Valore">Chilton-Colburn, Le ≈ 0,85</td><td data-l="Fonte">Analogia classica calore-massa per aria umida</td></tr>
+        <tr><td data-l="Grandezza">Gelatinizzazione dell&#x27;amido</td><td data-l="Valore">k0 = 2,8·10¹⁸ s⁻¹, Ea = 138 kJ/mol</td><td data-l="Fonte">Zanoni, Peri &amp; Bruno (1995)</td></tr>
+        <tr><td data-l="Grandezza">Crescita dei lieviti</td><td data-l="Valore">μ 0,368 h⁻¹; 2,84 / 32,27 / 45,39 °C</td><td data-l="Fonte">Salvadó et al. (2011), S. cerevisiae in coltura liquida, non in impasto</td></tr>
+        <tr><td data-l="Grandezza">CO₂ per grammo di zucchero</td><td data-l="Valore">0,27 L</td><td data-l="Fonte">Calcolato: stechiometria della fermentazione alcolica</td></tr>
+        <tr><td data-l="Grandezza">Solubilità della CO₂ nell&#x27;acqua</td><td data-l="Valore">0,76 L/L a 25 °C, −2,5 %/°C</td><td data-l="Fonte">Legge di Henry (valori tabulati)</td></tr>
+        <tr><td data-l="Grandezza">Bolle dopo l&#x27;impastamento: mediana</td><td data-l="Valore">44 µm di diametro</td><td data-l="Fonte">Koksel et al. (2016), microtomografia a raggi X</td></tr>
+        <tr><td data-l="Grandezza">Batteri lattici: temperatura ottimale, pH minimo di crescita</td><td data-l="Valore">32 °C; pH 3,9</td><td data-l="Fonte">Brandt, Hammes &amp; Gänzle (2004); Gänzle et al. (1998)</td></tr>
+        <tr><td data-l="Grandezza">pH e TTA del lievito madre (tampone, velocità di acidificazione)</td><td data-l="Valore">Kb 40 mmol/kg, kLA 110 mmol/(kg h)</td><td data-l="Fonte">Tarati da me sui dati di Tolu et al. (2022)</td></tr>
+        <tr><td data-l="Grandezza">Umidità della farina</td><td data-l="Valore">14 %</td><td data-l="Fonte">Valore tipico, sotto il limite di legge del 14,5 %</td></tr>
+    </tbody>
+  </table>
+  <h3 style="margin-top:18px">Senza fonte verificata (stime)</h3>
+  <p style="max-width:80ch">Questi numeri non vengono da misure pubblicate che ho potuto controllare: gli effetti che producono vanno letti come ipotesi, non come previsioni.</p>
+  <table class="stack">
+    <thead><tr><th>Grandezza</th><th>Valore</th></tr></thead>
+    <tbody>
+        <tr><td data-l="Grandezza">Isoterma GAB della mollica</td><td data-l="Valore">Xm 0,075; C 6; K 0,9</td></tr>
+        <tr><td data-l="Grandezza">Forni: coefficiente di convezione, emissività, pareti più calde dell&#x27;aria</td><td data-l="Valore">h 9–32 W/(m² K), ε 0,85–0,9</td></tr>
+        <tr><td data-l="Grandezza">Morte dei lieviti</td><td data-l="Valore">D55 180 s, z 6 °C</td></tr>
+        <tr><td data-l="Grandezza">Produzione di CO₂ dei lieviti</td><td data-l="Valore">0,075 L/(g h) a 27 °C; 2 / 38 / 52 °C; effetto dell&#x27;idratazione</td></tr>
+        <tr><td data-l="Grandezza">Zuccheri liberi, amido danneggiato, amilasi, saturazione dei lieviti</td><td data-l="Valore">1,5 %, 6 %, 0,035 h⁻¹, 30 g/kg, Ks 2 g/kg</td></tr>
+        <tr><td data-l="Grandezza">Aria inglobata con l&#x27;impasto</td><td data-l="Valore">6 %</td></tr>
+        <tr><td data-l="Grandezza">Proteolisi ed effetto di acidità e proteolisi su W e P/L</td><td data-l="Valore">kD 0,074 h⁻¹; coefficienti 0,2, 0,3, 0,6, 1,0</td></tr>
+        <tr><td data-l="Grandezza">Acidi prodotti dai lieviti, crescita dei batteri lattici, pH di partenza e limite del tampone</td><td data-l="Valore">1,2 mmol/g; 0,55 h⁻¹; Tmin 4 e Tmax 42 °C; pH 6,2 e 3,5; acidità della farina 25 mmol/kg</td></tr>
+        <tr><td data-l="Grandezza">Conversione P/L → spinta in forno, capacità di espansione da W e idratazione, assorbimento dell&#x27;acqua</td><td data-l="Valore">formule empiriche mie</td></tr>
+        <tr><td data-l="Grandezza">Formatura e appretto</td><td data-l="Valore">30 % del gas trattenuto; infornata al 75 % della capacità; collasso</td></tr>
+        <tr><td data-l="Grandezza">Bolle: dispersione iniziale e locale, coalescenza, Laplace</td><td data-l="Valore">σ 0,5 e 0,45; 10 h⁻¹ e 120 h⁻¹; 3·10⁻¹⁵</td></tr>
+        <tr><td data-l="Grandezza">Acqua e vapore nella mollica</td><td data-l="Valore">diffusività 8·10⁻¹⁰ m²/s; permeabilità della crosta 0,03; gas extra 0,2</td></tr>
+        <tr><td data-l="Grandezza">Blocco dell&#x27;espansione</td><td data-l="Valore">crosta rigida 3 mm; mollica fissata con gelatinizzazione al 60 %</td></tr>
+        <tr><td data-l="Grandezza">Imbrunimento e colore</td><td data-l="Valore">A 3,2·10⁶, Ea 90 kJ/mol, aw 0,8; percorso di colore L*a*b* da 78 a 18</td></tr>
+        <tr><td data-l="Grandezza">Acrilammide</td><td data-l="Valore">A 1,2·10⁹, Ea 120 kJ/mol; indice riferito alla pagnotta standard</td></tr>
+        <tr><td data-l="Grandezza">Raffermamento</td><td data-l="Valore">k 0,3 al giorno; fattore massimo 3; effetto dell&#x27;umidità</td></tr>
+        <tr><td data-l="Grandezza">Enzimi e acido ascorbico</td><td data-l="Valore">tutti i moltiplicatori della tabella</td></tr>
+    </tbody>
+  </table>
+
   <h2 style="margin-top:28px">Fonti</h2>
   <ul class="refs">
     <li>Mondal A., Datta A.K. (2008). Bread baking – A review. <i>Journal of Food Engineering</i> 86, 465–474. <a href="https://www.sciencedirect.com/science/article/pii/S0260877407005869">sciencedirect.com</a></li>
@@ -398,6 +443,7 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     <li>Purlis E., Salvadori V.O. (2009). Modelling the browning of bread during baking. <i>Food Research International</i> 42, 865–870.</li>
     <li>Zhang J., Datta A.K. (2006). Mathematical modeling of bread baking process. <i>Journal of Food Engineering</i> 75, 78–89.</li>
     <li>Zanoni B., Peri C., Pierucci S. (1993). A study of the bread-baking process. I: A phenomenological model. <i>Journal of Food Engineering</i> 19, 389–398.</li>
+    <li>Zanoni B., Peri C., Bruno D. (1995). Modelling of starch gelatinization kinetics of bread crumb during baking. <i>LWT</i> 28, 314–318.</li>
     <li>Zanoni B., Peri C., Bruno D. (1995). Modelling of browning kinetics of bread crust during baking. <i>LWT</i> 28, 604–609.</li>
     <li>Thorvaldsson K., Janestad H. (1999). A model for simultaneous heat, water and vapour diffusion. <i>Journal of Food Engineering</i> 40, 167–172.</li>
     <li>Broyart B., Trystram G., Duquenoy A. (1998). Predicting colour kinetics during cracker baking. <i>Journal of Food Engineering</i> 35, 351–368.</li>
@@ -405,6 +451,11 @@ footer{padding:24px 0 40px;color:var(--ink2);font-size:13px}
     <li>Shah P., Campbell G.M., McKee S.L., Rielly C.D. (1998). Proving of bread dough: modelling the growth of individual bubbles. <i>Food and Bioproducts Processing</i> 76, 73–79.</li>
     <li>van Vliet T. (2008). Strain hardening as an indicator of bread-making performance. <i>Journal of Cereal Science</i> 48, 1–9.</li>
     <li>Goesaert H. e altri (2005). Wheat flour constituents: how they impact bread quality, and how to impact their functionality. <i>Trends in Food Science &amp; Technology</i> 16, 12–30.</li>
+    <li>Choi Y., Okos M.R. (1986). Effects of temperature and composition on the thermal properties of foods. In <i>Food Engineering and Process Applications</i>, vol. 1, 93–101. Elsevier.</li>
+    <li>Salvadó Z., Arroyo-López F.N., Guillamón J.M., Salazar G., Querol A., Barrio E. (2011). Temperature adaptation markedly determines evolution within the genus Saccharomyces. <i>Applied and Environmental Microbiology</i> 77, 2292–2302. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3067424/">pmc.ncbi.nlm.nih.gov</a></li>
+    <li>Koksel F., Aritan S., Strybulevych A., Page J.H., Scanlon M.G. (2016). The bubble size distribution and its evolution in non-yeasted wheat flour doughs investigated by synchrotron X-ray microtomography. <i>Food Research International</i> 80, 12–18.</li>
+    <li>Gänzle M.G., Ehmann M., Hammes W.P. (1998). Modeling of growth of Lactobacillus sanfranciscensis and Candida milleri in response to process parameters of sourdough fermentation. <i>Applied and Environmental Microbiology</i> 64, 2616–2623. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC106434/">pmc.ncbi.nlm.nih.gov</a></li>
+    <li>Brandt M.J., Hammes W.P., Gänzle M.G. (2004). Effects of process parameters on growth and metabolism of Lactobacillus sanfranciscensis and Candida humilis during rye sourdough fermentation. <i>European Food Research and Technology</i> 218, 333–338.</li>
     <li>Tolu V., Fraumene C., Carboni A., Loddo A., Sanna M., Fois S., Roggio T., Catzeddu P. (2022). Dynamics of microbiota in three backslopped liquid sourdoughs that were triggered with the same starter strains. <i>Fermentation</i> 8, 571. <a href="https://www.mdpi.com/2311-5637/8/10/571">mdpi.com</a></li>
     <li>Rosso L., Lobry J.R., Flandrois J.P. (1993). An unexpected correlation between cardinal temperatures of microbial growth. <i>Journal of Theoretical Biology</i> 162, 447–463.</li>
   </ul>

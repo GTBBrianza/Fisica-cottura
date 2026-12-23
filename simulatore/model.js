@@ -22,7 +22,7 @@
  *     (problema a frontiera mobile di Purlis & Salvadori 2009);
  *   - al contorno: convezione, irraggiamento dalle pareti, evaporazione o condensazione
  *     (vapore in forno) con analogia di Chilton-Colburn;
- *   - cinetiche: gelatinizzazione (Zanoni et al. 1993), morte dei lieviti (valore D/z),
+ *   - cinetiche: gelatinizzazione (Zanoni, Peri & Bruno 1995), morte dei lieviti (valore D/z),
  *     produzione di CO2 (modello a temperature cardinali di Rosso et al. 1993),
  *     imbrunimento di primo ordine con legge di Arrhenius e dipendenza da aw
  *     (Zanoni et al. 1995; Broyart et al. 1998; Purlis & Salvadori 2009);
@@ -41,11 +41,28 @@
   const P0 = 101325;       // Pa
   const SIG = 5.670e-8;    // W/(m2 K4)
   const K0 = 273.15;
-  const RHO_S = 1500;      // densità della sostanza secca (amido+proteine) kg/m3
-  const RHO_W = 1000;      // acqua kg/m3
-  const CP_S = 1600;       // J/(kg K) sostanza secca
+  // Sostanza secca della farina: correlazioni di Choi & Okos (1986) a 25 °C per componente,
+  // pesate sulla composizione della farina di frumento (USDA SR 20081, base secca).
+  const FLOUR_DRY = { pro: 0.1173, fat: 0.0111, ash: 0.0053, fib: 0.0307, cho: 0.8356 };
+  const CO = {   // [k W/(m K), rho kg/m3, cp J/(kg K)] a T °C
+    pro: T => [0.17881 + 1.1958e-3 * T - 2.7178e-6 * T * T, 1329.9 - 0.5184 * T, 1000 * (2.0082 + 1.2089e-3 * T - 1.3129e-6 * T * T)],
+    fat: T => [0.18071 - 2.7604e-4 * T - 1.7749e-7 * T * T, 925.59 - 0.41757 * T, 1000 * (1.9842 + 1.4733e-3 * T - 4.8008e-6 * T * T)],
+    ash: T => [0.32962 + 1.4011e-3 * T - 2.9069e-6 * T * T, 2423.8 - 0.28063 * T, 1000 * (1.0926 + 1.8896e-3 * T - 3.6817e-6 * T * T)],
+    fib: T => [0.18331 + 1.2497e-3 * T - 3.1683e-6 * T * T, 1311.5 - 0.36589 * T, 1000 * (1.8459 + 1.8306e-3 * T - 4.6509e-6 * T * T)],
+    cho: T => [0.20141 + 1.3874e-3 * T - 4.3312e-6 * T * T, 1599.1 - 0.31046 * T, 1000 * (1.5488 + 1.9625e-3 * T - 5.9399e-6 * T * T)],
+  };
+  const dryProps = (() => {
+    let vol = 0, cp = 0;
+    for (const c in FLOUR_DRY) { const [, r, c_] = CO[c](25); vol += FLOUR_DRY[c] / r; cp += FLOUR_DRY[c] * c_; }
+    let k = 0;   // modello in parallelo sulle frazioni di volume (Choi & Okos 1986)
+    for (const c in FLOUR_DRY) { const [k_, r] = CO[c](25); k += (FLOUR_DRY[c] / r) / vol * k_; }
+    return { rho: 1 / vol, cp, k };
+  })();
+  const RHO_S = dryProps.rho;  // ≈ 1530 kg/m3
+  const RHO_W = 997;       // acqua a 25 °C kg/m3
+  const CP_S = dryProps.cp;    // ≈ 1640 J/(kg K)
   const CP_W = 4180;       // J/(kg K) acqua
-  const K_S = 0.24;        // W/(m K) sostanza secca
+  const K_S = dryProps.k;      // ≈ 0.23 W/(m K)
   const K_W = 0.60;        // W/(m K) acqua
   const K_G = 0.026;       // W/(m K) gas nei pori
   const LAT = 2.257e6;     // J/kg calore latente a 100 °C
@@ -177,7 +194,7 @@
     crustPerm: 0.03,       // permeabilità relativa della crosta secca
     Dw: 8e-10,             // m2/s diffusività dell'acqua liquida
     // cinetiche
-    gelK0: 2.8e18, gelEa: 138e3,         // Zanoni et al. 1993
+    gelK0: 2.8e18, gelEa: 138e3,         // Zanoni, Peri & Bruno 1995, LWT 28:314
     yeastD55: 180, yeastZ: 6,            // s, °C
     co2Rate: 4e-4, co2Tmin: 2, co2Topt: 38, co2Tmax: 52,
     desorb: 0.2,                         // gas extra da CO2 che si libera dalla fase liquida
@@ -259,7 +276,7 @@
 
   const FERM = {
     qRef: 0.075e-3,     // m3 CO2 /(g lievito · h) a 27 °C, idratazione 65 %
-    muOpt: Math.LN2 / 2.5, // 1/h crescita dei lieviti all'ottimo
+    muOpt: 0.368,       // 1/h crescita di S. cerevisiae all'ottimo (Salvadó et al. 2011, media di 10 ceppi)
     Ymax: 30,           // g/kg farina
     S0: 15,             // g/kg farina zuccheri liberi iniziali
     Ad0: 60,            // g/kg farina amido danneggiato
@@ -306,7 +323,7 @@
     enz = enz || { kAm: 1, sugarGen: 0 };
     const Sm = st.S / (FERM.Ks + st.S);
     const prod = FERM.qRef * fQ(T) * fq(h) / fq(0.65) * st.Y * Sm * dt;              // m3 CO2
-    const mu = FERM.muOpt * ctmi(T, 4, 32, 42) * clampN((h - 0.35) / 0.5, 0.15, 1.2) * Sm;
+    const mu = FERM.muOpt * ctmi(T, 2.84, 32.27, 45.39) * clampN((h - 0.35) / 0.5, 0.15, 1.2) * Sm;
     st.Y += mu * st.Y * (1 - st.Y / FERM.Ymax) * dt;
     const am = FERM.kAm * enz.kAm * q10(T, 27, 2.2) * st.Ad * dt;
     st.Ad -= am;
@@ -316,7 +333,7 @@
     // acidi: pochi dai lieviti, molti dai batteri lattici (lievito madre)
     let acid = FERM.yAcY * used;
     if (st.L > 0) {
-      const pH = phOf(st.Ac), fT = ctmi(T, 4, 32, 42);
+      const pH = phOf(st.Ac), fT = ctmi(T, 4, 32, 42);   // Topt 32 °C L. sanfranciscensis (Brandt et al. 2004); Tmin e Tmax non verificati
       st.L += FERM.muL * fT * clampN((pH - 3.9) / 1.1, 0, 1) * Sm * st.L * (1 - st.L) * dt;
       const la = FERM.kLA * fT * clampN((pH - 3.8) / 0.8, 0, 1) * (0.6 + 0.4 * clampN(h, 0, 1.2)) * st.L * Sm * dt;
       st.S = Math.max(0, st.S - la / 11);                // 11 mmol di acido lattico per g di zucchero
@@ -338,7 +355,7 @@
     const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
     for (let i = 0; i < n; i++) {
       // lognormale: mediana 80 µm, sigma 0,5 (bolle dopo l'impastamento)
-      const d = 80e-6 * Math.exp(0.5 * gauss());
+      const d = 44.2e-6 * Math.exp(0.5 * gauss());   // mediana 2 × 22,1 µm (Koksel et al. 2016); σ non verificata
       v.push(Math.PI / 6 * d * d * d);
       // apporto locale di CO2: lieviti e zuccheri non sono distribuiti in modo uniforme
       f.push(Math.exp(0.45 * gauss()));
